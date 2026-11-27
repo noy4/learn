@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useModel } from '../../lib/use-model';
 import { ReliefModel } from './relief-model';
 
@@ -5,12 +6,12 @@ const PRESETS = [0, -50, -120, -200, -1000, -3000, -6000, -9800];
 const QUALITIES = [128, 256, 512] as const;
 
 const btn = (active: boolean) =>
-	[
+	cn(
 		'cursor-pointer rounded-sm border px-2 py-1 text-sm tabular-nums',
 		active
 			? 'border-accent bg-accent text-on-accent'
 			: 'bg-transparent text-text hover:border-accent hover:text-accent',
-	].join(' ');
+	);
 
 export default function ReliefScene() {
 	const model = useModel(() => new ReliefModel());
