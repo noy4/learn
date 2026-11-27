@@ -1,4 +1,4 @@
-// 日本全域の GSI 標高タイル(dem_png) を取得し、2048² の int16 グリッドに
+// 日本全域の GSI 標高タイル(dem_png) を取得し、4096² の int16 グリッドに
 // 再サンプルして public/data/terrain.bin + terrain.json を書き出す。
 //
 //   node scripts/build-terrain.mjs
@@ -10,8 +10,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 
 const BBOX = { lon0: 127, lon1: 147, lat0: 26, lat1: 46 };
-const ZOOM = 8;
-const GRID = 2048;
+const ZOOM = 9;
+const GRID = 4096;
 const TILE = 256;
 const CONCURRENCY = 8;
 const OUT_DIR = new URL('../public/data/', import.meta.url);
@@ -97,39 +97,33 @@ function decodePng(buffer) {
 function decodeElevation(r, g, b) {
 	if (r === 128 && g === 0 && b === 0) return null;
 	const x = r * 65536 + g * 256 + b;
-	return (x >= 0x800000 ? x - 0x1000000 : x) * 0.01;
+	const h = (x >= 0x800000 ? x - 0x1000000 : x) * 0.01;
+	// 標高としてあり得ない値は無効扱い（形式変更時の保険）。
+	return h < -11000 || h > 9000 ? null : h;
 }
 
-async function fetchTile(x, y) {
+/** 取得済みキャッシュ優先でタイル PNG を返す。404 は null。 */
+async function fetchTilePng(x, y) {
 	const dir = new URL(`${ZOOM}/${x}/`, CACHE_DIR);
 	const pngPath = new URL(`${y}.png`, dir);
 	const missPath = new URL(`${y}.404`, dir);
 
 	// 404（海・データ無し）もマーカーで覚えておく。
 	if (existsSync(missPath)) return null;
+	if (existsSync(pngPath)) return readFile(pngPath);
 
-	let png;
-	if (existsSync(pngPath)) {
-		png = await readFile(pngPath);
-	} else {
-		const res = await fetch(tileUrl(ZOOM, x, y));
-		if (res.status === 404) {
-			await mkdir(dir, { recursive: true });
-			await writeFile(missPath, '');
-			return null;
-		}
-		if (!res.ok) throw new Error(`tile ${ZOOM}/${x}/${y}: HTTP ${res.status}`);
-		png = Buffer.from(await res.arrayBuffer());
+	const res = await fetch(tileUrl(ZOOM, x, y));
+	if (res.status === 404) {
 		await mkdir(dir, { recursive: true });
-		await writeFile(pngPath, png);
+		await writeFile(missPath, '');
+		return null;
 	}
+	if (!res.ok) throw new Error(`tile ${ZOOM}/${x}/${y}: HTTP ${res.status}`);
 
-	const { width, height, rgb } = decodePng(png);
-	const heights = new Float32Array(width * height);
-	for (let i = 0; i < heights.length; i++) {
-		heights[i] = decodeElevation(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]) ?? 0;
-	}
-	return { width, height, heights };
+	const png = Buffer.from(await res.arrayBuffer());
+	await mkdir(dir, { recursive: true });
+	await writeFile(pngPath, png);
+	return png;
 }
 
 async function main() {
@@ -141,51 +135,72 @@ async function main() {
 
 	console.log(`tiles: x ${x0}..${x1}, y ${y0}..${y1} = ${total}`);
 
-	const tiles = new Map();
+	const W = GRID;
+	const H = GRID;
+	// 出力セルごとの累積値とサンプル数。ソースは 1 セルあたり複数画素を平均する。
+	const acc = new Float64Array(W * H);
+	const cnt = new Uint16Array(W * H);
+
+	const lonScale = (W - 1) / (BBOX.lon1 - BBOX.lon0);
+	const latScale = (H - 1) / (BBOX.lat1 - BBOX.lat0);
+
+	/** タイルを出力グリッドへ加算する（範囲外・無効値は捨てる）。 */
+	const accumulate = (tile, tx, ty) => {
+		const baseX = tx * TILE;
+		const baseY = ty * TILE;
+		for (let py = 0; py < TILE; py++) {
+			const gy = baseY + py;
+			// メルカトル y → 緯度 → 出力行。
+			const n = Math.PI - (2 * Math.PI * (gy + 0.5)) / (TILE * 2 ** ZOOM);
+			const lat = (Math.atan(Math.sinh(n)) * 180) / Math.PI;
+			const j = Math.round((BBOX.lat1 - lat) * latScale);
+			if (j < 0 || j >= H) continue;
+			const row = j * W;
+
+			for (let px = 0; px < TILE; px++) {
+				const o = (py * TILE + px) * 3;
+				const e = decodeElevation(tile.rgb[o], tile.rgb[o + 1], tile.rgb[o + 2]);
+				if (e === null) continue;
+
+				const gx = baseX + px;
+				const lon = (gx / (TILE * 2 ** ZOOM)) * 360 - 180;
+				const i = Math.round((lon - BBOX.lon0) * lonScale);
+				if (i < 0 || i >= W) continue;
+
+				const k = row + i;
+				acc[k] += e;
+				cnt[k] += 1;
+			}
+		}
+	};
+
 	const keys = [];
 	for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) keys.push({ x, y });
 
 	let done = 0;
 	for (let i = 0; i < keys.length; i += CONCURRENCY) {
 		const batch = keys.slice(i, i + CONCURRENCY);
-		const results = await Promise.all(batch.map(({ x, y }) => fetchTile(x, y)));
-		results.forEach((tile, k) => {
-			if (tile) tiles.set(`${batch[k].x},${batch[k].y}`, tile);
+		const results = await Promise.all(
+			batch.map(async ({ x, y }) => ({ x, y, png: await fetchTilePng(x, y) })),
+		);
+		for (const { x, y, png } of results) {
+			if (png) accumulate(decodePng(png), x, y);
 			done += 1;
-		});
-		if (done % 20 === 0 || done === total) console.log(`  ${done}/${total}`);
+		}
+		if (done % 100 === 0 || done === total) console.log(`  ${done}/${total}`);
 	}
 
-	/** タイル座標系のウィンドウ内をタイル横断でサンプル（range 外は 0）。 */
-	const sample = (gx, gy) => {
-		const tx = Math.floor(gx / TILE);
-		const ty = Math.floor(gy / TILE);
-		const tile = tiles.get(`${tx},${ty}`);
-		if (!tile) return 0;
-		const px = Math.min(TILE - 1, Math.max(0, Math.floor(gx - tx * TILE)));
-		const py = Math.min(TILE - 1, Math.max(0, Math.floor(gy - ty * TILE)));
-		return tile.heights[py * TILE + px];
-	};
-
-	const W = GRID;
-	const H = GRID;
+	// 平均して int16 に。サンプルが無いセル（海・範囲外）は 0。
 	const heights = new Int16Array(W * H);
 	let min = Infinity;
 	let max = -Infinity;
 	let above = 0;
-
-	for (let j = 0; j < H; j++) {
-		const lat = BBOX.lat1 - ((BBOX.lat1 - BBOX.lat0) * j) / (H - 1);
-		const gy = latToTileY(lat, ZOOM) * TILE;
-		for (let i = 0; i < W; i++) {
-			const lon = BBOX.lon0 + ((BBOX.lon1 - BBOX.lon0) * i) / (W - 1);
-			const gx = lonToTileX(lon, ZOOM) * TILE;
-			const h = Math.round(sample(gx, gy));
-			heights[j * W + i] = h;
-			if (h < min) min = h;
-			if (h > max) max = h;
-			if (h > 0) above += 1;
-		}
+	for (let k = 0; k < heights.length; k++) {
+		const h = cnt[k] > 0 ? Math.round(acc[k] / cnt[k]) : 0;
+		heights[k] = h;
+		if (h < min) min = h;
+		if (h > max) max = h;
+		if (h > 0) above += 1;
 	}
 
 	await mkdir(OUT_DIR, { recursive: true });
