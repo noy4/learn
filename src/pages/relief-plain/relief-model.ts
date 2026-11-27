@@ -5,8 +5,9 @@ import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../r
 
 export type Quality = 128 | 256 | 512;
 
-const DEFAULT_CAMERA_POS = [1.05, 1.45, 2.85] as const;
-const DEFAULT_TARGET = [0, -0.05, 0] as const;
+const DEFAULT_CAMERA_POS = [1, 1.5, 3] as const;
+const DEFAULT_TARGET = [0, 0, 0] as const;
+const CAMERA_DISTANCE = { min: 0.5, max: 8 } as const;
 const COLOR = '#6f8fa0';
 
 /**
@@ -89,8 +90,8 @@ export class ReliefModel {
 		// controls
 		const controls = new OrbitControls(camera, canvas);
 		controls.enableDamping = false;
-		controls.minDistance = 0.55;
-		controls.maxDistance = 8;
+		controls.minDistance = CAMERA_DISTANCE.min;
+		controls.maxDistance = CAMERA_DISTANCE.max;
 		controls.maxPolarAngle = Math.PI * 0.495;
 		controls.target.set(...DEFAULT_TARGET);
 		controls.addEventListener('change', this.#requestRender);
