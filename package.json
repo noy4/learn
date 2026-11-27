@@ -14,11 +14,13 @@
   "dependencies": {
     "@astrojs/react": "^7.1.9",
     "@preact/signals-react": "^3.12.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.13",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@preact/signals-react-transform": "^0.8.3",

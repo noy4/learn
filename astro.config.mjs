@@ -2,12 +2,13 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import babel from '@rolldown/plugin-babel';
+import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
   integrations: [react()],
   vite: {
-    plugins: [reactSignals()],
+    plugins: [tailwindcss(), reactSignals()],
   },
 });
 
