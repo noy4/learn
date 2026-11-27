@@ -1,38 +1,23 @@
 import { effect, signal, untracked } from '@preact/signals-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RELIEF_FRAGMENT, RELIEF_VERTEX } from './shader';
-import {
-	generateTerrain,
-	metersPerUnit,
-	sampleUV,
-	type TerrainMeta,
-} from '../relief/terrain';
+import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../relief/terrain';
 
 export type Quality = 128 | 256 | 512;
 
 const DEFAULT_CAMERA_POS = [1.05, 1.45, 2.85] as const;
 const DEFAULT_TARGET = [0, -0.05, 0] as const;
+const SNOW_LINE = 2600;
+const ROCK_LINE = 1200;
+const SEABED = new THREE.Color('#4a6472');
 
-interface ReliefUniforms extends Record<string, THREE.IUniform> {
-	uExag: { value: number };
-	uMetersPerUnit: { value: number };
-	uLightDir: { value: THREE.Vector3 };
-	uSunColor: { value: THREE.Vector3 };
-	uSkyColor: { value: THREE.Vector3 };
-	uGroundColor: { value: THREE.Vector3 };
-	uHazeColor: { value: THREE.Vector3 };
-	uHazeDensity: { value: number };
-	uExposure: { value: number };
-	uContour: { value: number };
-	uWire: { value: number };
-}
-
+/**
+ * Relief view without sea level and without custom shaders: standard
+ * materials, vertex colours, height baked into the position buffer.
+ */
 export class ReliefModel {
 	readonly exaggeration = signal(10);
-	readonly quality = signal<Quality>(512);
-	readonly contour = signal(false);
-	readonly wireframe = signal(false);
+	readonly quality = signal<Quality>(128);
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
@@ -41,14 +26,13 @@ export class ReliefModel {
 	};
 
 	#terrain: { meta: TerrainMeta; heights: Float32Array } | null = null;
-	#qualityBuilt: Quality | null = null;
+	#built: { quality: Quality; exaggeration: number } | null = null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#renderer: THREE.WebGLRenderer | null = null;
 	#scene: THREE.Scene | null = null;
 	#camera: THREE.PerspectiveCamera | null = null;
 	#controls: OrbitControls | null = null;
-	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null;
-	#uniforms: ReliefUniforms | null = null;
+	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
 	#frame = 0;
 	#needsRender = false;
 
@@ -62,14 +46,6 @@ export class ReliefModel {
 
 	setQuality(value: Quality): void {
 		this.quality.value = value;
-	}
-
-	toggleContour(): void {
-		this.contour.value = !this.contour.value;
-	}
-
-	toggleWireframe(): void {
-		this.wireframe.value = !this.wireframe.value;
 	}
 
 	resetCamera(): void {
@@ -87,14 +63,12 @@ export class ReliefModel {
 			const canvas = this.canvas.value;
 			const exaggeration = this.exaggeration.value;
 			const quality = this.quality.value;
-			const contour = this.contour.value;
-			const wireframe = this.wireframe.value;
 
 			if (canvas !== this.#canvasEl) {
 				this.#detach();
 				if (canvas) this.#attach(canvas);
 			}
-			this.#apply(exaggeration, quality, contour, wireframe);
+			this.#apply(exaggeration, quality);
 		});
 		return () => {
 			dispose();
@@ -122,6 +96,11 @@ export class ReliefModel {
 		controls.update();
 		canvas.style.touchAction = 'none';
 
+		scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x2a2620, 1.4));
+		const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
+		sun.position.set(-4, 6, 6);
+		scene.add(sun);
+
 		this.#renderer = renderer;
 		this.#scene = scene;
 		this.#camera = camera;
@@ -132,66 +111,41 @@ export class ReliefModel {
 		this.#requestRender();
 	}
 
-	#apply(
-		exaggeration: number,
-		quality: Quality,
-		contour: boolean,
-		wireframe: boolean,
-	): void {
+	#apply(exaggeration: number, quality: Quality): void {
 		const terrain = this.#terrain;
-		if (terrain && this.#renderer && this.#scene && this.#qualityBuilt !== quality) {
-			this.#buildMesh(terrain.meta, terrain.heights, quality);
-		}
-		if (this.#uniforms) {
-			untracked(() => {
-				this.#uniforms!.uExag.value = exaggeration;
-				this.#uniforms!.uContour.value = contour ? 1 : 0;
-				this.#uniforms!.uWire.value = wireframe ? 1 : 0;
-			});
+		const stale =
+			!this.#mesh ||
+			this.#built?.quality !== quality ||
+			this.#built.exaggeration !== exaggeration;
+
+		if (terrain && this.#renderer && this.#scene && stale) {
+			this.#buildMesh(terrain.meta, terrain.heights, quality, exaggeration);
 		}
 		this.#requestRender();
 	}
 
-	#buildMesh(meta: TerrainMeta, heights: Float32Array, quality: Quality): void {
+	#buildMesh(meta: TerrainMeta, heights: Float32Array, quality: Quality, exaggeration: number): void {
 		const scene = this.#scene;
 		if (!scene) return;
 
-		const geometry = buildGeometry(meta, heights, quality);
-		const metersPerUnitValue = metersPerUnit(meta);
+		const geometry = buildGeometry(meta, heights, quality, exaggeration);
 
 		if (this.#mesh) {
 			this.#mesh.geometry.dispose();
 			this.#mesh.geometry = geometry;
-			this.#uniforms!.uMetersPerUnit.value = metersPerUnitValue;
 		} else {
-			const uniforms: ReliefUniforms = {
-				uExag: { value: this.exaggeration.peek() },
-				uMetersPerUnit: { value: metersPerUnitValue },
-				uLightDir: { value: new THREE.Vector3(-0.45, 0.62, 0.65).normalize() },
-				uSunColor: { value: new THREE.Vector3(1.05, 0.96, 0.84) },
-				uSkyColor: { value: new THREE.Vector3(0.30, 0.43, 0.60) },
-				uGroundColor: { value: new THREE.Vector3(0.16, 0.17, 0.15) },
-				uHazeColor: { value: new THREE.Vector3(0.56, 0.64, 0.76) },
-				uHazeDensity: { value: 0.02 },
-				uExposure: { value: 0.95 },
-				uContour: { value: this.contour.peek() ? 1 : 0 },
-				uWire: { value: this.wireframe.peek() ? 1 : 0 },
-			};
-			const material = new THREE.ShaderMaterial({
-				uniforms,
-				vertexShader: RELIEF_VERTEX,
-				fragmentShader: RELIEF_FRAGMENT,
+			const material = new THREE.MeshStandardMaterial({
+				vertexColors: true,
+				roughness: 0.9,
+				metalness: 0,
+				side: THREE.DoubleSide,
 			});
 			const mesh = new THREE.Mesh(geometry, material);
-			// Positions lie flat at y=0; height lives in the vertex shader, so the
-			// bounding sphere is too thin for correct culling.
-			mesh.frustumCulled = false;
 			this.#mesh = mesh;
-			this.#uniforms = uniforms;
 			scene.add(mesh);
 		}
 
-		this.#qualityBuilt = quality;
+		this.#built = { quality, exaggeration };
 	}
 
 	#requestRender = (): void => {
@@ -238,14 +192,13 @@ export class ReliefModel {
 		this.#controls?.dispose();
 		this.#controls = null;
 
-		if (this.#mesh && this.#scene) {
-			this.#scene.remove(this.#mesh);
+		if (this.#mesh) {
+			this.#scene?.remove(this.#mesh);
 			this.#mesh.geometry.dispose();
 			this.#mesh.material.dispose();
+			this.#mesh = null;
 		}
-		this.#mesh = null;
-		this.#uniforms = null;
-		this.#qualityBuilt = null;
+		this.#built = null;
 
 		this.#renderer?.dispose();
 		this.#renderer = null;
@@ -255,67 +208,73 @@ export class ReliefModel {
 	}
 }
 
-function buildGeometry(meta: TerrainMeta, heights: Float32Array, quality: Quality): THREE.BufferGeometry {
+const LOW = new THREE.Color('#3f8f4f');
+const MID = new THREE.Color('#8a7a4f');
+const HIGH = new THREE.Color('#f2f5f8');
+
+const tmpColor = new THREE.Color();
+
+function colorAt(h: number): THREE.Color {
+	if (h < 0) return tmpColor.copy(SEABED);
+	if (h < ROCK_LINE) return tmpColor.copy(LOW).lerp(MID, h / ROCK_LINE);
+	if (h < SNOW_LINE) return tmpColor.copy(MID).lerp(HIGH, (h - ROCK_LINE) / (SNOW_LINE - ROCK_LINE));
+	return tmpColor.copy(HIGH);
+}
+
+function buildGeometry(
+	meta: TerrainMeta,
+	heights: Float32Array,
+	quality: Quality,
+	exaggeration: number,
+): THREE.BufferGeometry {
 	const n = quality + 1;
+	const units = metersPerUnit(meta);
 	const lonSpan = meta.lon1 - meta.lon0;
 	const latSpan = meta.lat1 - meta.lat0;
 	const midLat = (((meta.lat0 + meta.lat1) / 2) * Math.PI) / 180;
 	const aspect = (lonSpan * Math.cos(midLat)) / latSpan;
 
 	const positions = new Float32Array(n * n * 3);
-	const elev = new Float32Array(n * n);
-	const slope = new Float32Array(n * n * 2);
+	const colors = new Float32Array(n * n * 3);
 
 	for (let j = 0; j < n; j++) {
 		const v = j / quality;
 		for (let i = 0; i < n; i++) {
 			const u = i / quality;
-			const idx = j * n + i;
-			elev[idx] = sampleUV(heights, meta, u, v);
-			positions[idx * 3] = (u - 0.5) * aspect * 2;
-			positions[idx * 3 + 1] = 0;
-			positions[idx * 3 + 2] = (v - 0.5) * 2;
-		}
-	}
-
-	const xStep = (aspect * 2) / quality;
-	const zStep = 2 / quality;
-	for (let j = 0; j < n; j++) {
-		for (let i = 0; i < n; i++) {
-			const idx = j * n + i;
-			const iL = Math.max(0, i - 1);
-			const iR = Math.min(n - 1, i + 1);
-			const jU = Math.max(0, j - 1);
-			const jD = Math.min(n - 1, j + 1);
-			const dhdx = (elev[j * n + iR] - elev[j * n + iL]) / ((iR - iL) * xStep);
-			const dhdz = (elev[jD * n + i] - elev[jU * n + i]) / (zStep * (jD - jU));
-			slope[idx * 2] = dhdx;
-			slope[idx * 2 + 1] = dhdz;
+			const k = j * n + i;
+			const h = sampleUV(heights, meta, u, v);
+			positions[k * 3] = (u - 0.5) * aspect * 2;
+			positions[k * 3 + 1] = (Math.max(h, 0) / units) * exaggeration;
+			positions[k * 3 + 2] = (v - 0.5) * 2;
+			const color = colorAt(h);
+			colors[k * 3] = color.r;
+			colors[k * 3 + 1] = color.g;
+			colors[k * 3 + 2] = color.b;
 		}
 	}
 
 	const index = new Uint32Array(quality * quality * 6);
-	let k = 0;
+	let p = 0;
 	for (let j = 0; j < quality; j++) {
 		for (let i = 0; i < quality; i++) {
 			const a = j * n + i;
 			const b = a + 1;
 			const c = a + n;
 			const d = c + 1;
-			index[k++] = a;
-			index[k++] = c;
-			index[k++] = b;
-			index[k++] = b;
-			index[k++] = c;
-			index[k++] = d;
+			index[p++] = a;
+			index[p++] = c;
+			index[p++] = b;
+			index[p++] = b;
+			index[p++] = c;
+			index[p++] = d;
 		}
 	}
 
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-	geometry.setAttribute('aElev', new THREE.BufferAttribute(elev, 1));
-	geometry.setAttribute('aSlope', new THREE.BufferAttribute(slope, 2));
+	geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	geometry.setIndex(new THREE.BufferAttribute(index, 1));
+	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
 	return geometry;
 }

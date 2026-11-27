@@ -73,21 +73,6 @@ export default function ReliefPlainScene() {
 						</button>
 					))}
 				</div>
-
-				<div className="mt-3.5 flex items-center justify-between gap-2.5 border-t border-border pt-3">
-					<span className="text-sm font-bold tracking-widest text-accent uppercase">表示</span>
-					<div className="flex gap-1.5">
-						<button type="button" className={btn(model.contour.value)} onClick={() => model.toggleContour()}>
-							等高線
-						</button>
-						<button type="button" className={btn(model.wireframe.value)} onClick={() => model.toggleWireframe()}>
-							ワイヤー
-						</button>
-						<button type="button" className={btn(false)} onClick={() => model.resetCamera()}>
-							視点リセット
-						</button>
-					</div>
-				</div>
 			</div>
 		</div>
 	);
