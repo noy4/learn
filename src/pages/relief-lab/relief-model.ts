@@ -7,6 +7,7 @@ import {
 	type TerrainFileMeta,
 	type TerrainVariant,
 } from './data/bin';
+import { loadImagery, readImageryVariants, type ImageryVariant } from './data/imagery';
 import { Viewer } from './viewer';
 
 export type Quality = 128 | 256 | 512;
@@ -17,7 +18,7 @@ const COLOR = '#6f8fa0';
 /**
  * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
  * データセット（GSI / Terrarium / 合成）を切り替えられる。
- * シェーダー無し、単色の MeshStandardMaterial で高さだけを見る。
+ * テクスチャ（空中写真など）は terrain.json の `textures` から選べる。
  */
 export class ReliefModel {
 	readonly exaggeration = signal(20);
@@ -35,6 +36,11 @@ export class ReliefModel {
 	readonly variants = signal<TerrainVariant[]>([]);
 	readonly meta = signal<TerrainFileMeta | null>(null);
 
+	/** 選択中のテクスチャ id。'' は単色。 */
+	readonly imagery = signal('');
+	readonly imageryVariants = signal<ImageryVariant[]>([]);
+	readonly imageryStatus = signal<Status>('idle');
+
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
 	setCanvas = (el: HTMLCanvasElement | null): void => {
@@ -49,6 +55,11 @@ export class ReliefModel {
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
 	#metaFile: TerrainFileMeta | null = null;
 	#token = 0;
+
+	#texture: THREE.Texture | null = null;
+	#textureId = '';
+	#textureToken = 0;
+	#textureCache = new Map<string, THREE.Texture>();
 
 	setExaggeration(value: number): void {
 		this.exaggeration.value = Math.max(1, Math.min(300, Math.round(value)));
@@ -67,6 +78,13 @@ export class ReliefModel {
 		if (id === this.source.value) return;
 		this.source.value = id;
 		this.load();
+	}
+
+	/** テクスチャを切り替える（'' で単色に戻す）。 */
+	setImagery(id: string): void {
+		if (id === this.imagery.value) return;
+		this.imagery.value = id;
+		this.#applyTexture();
 	}
 
 	resetCamera(): void {
@@ -96,6 +114,12 @@ export class ReliefModel {
 
 			this.#terrain.value = { meta, heights: data.heights };
 			this.meta.value = meta;
+
+			const textures = readImageryVariants(meta);
+			this.imageryVariants.value = textures;
+			if (this.imagery.peek() && !textures.some((t) => t.id === this.imagery.peek())) {
+				this.imagery.value = '';
+			}
 			this.status.value = 'ready';
 		} catch (err) {
 			if (token !== this.#token) return;
@@ -150,6 +174,7 @@ export class ReliefModel {
 		if (terrain && this.#viewer && stale) {
 			this.#buildMesh(terrain.meta, terrain.heights, quality, smooth, exaggeration);
 		}
+		if (this.imagery.peek() !== this.#textureId) this.#applyTexture();
 		this.#viewer?.requestRender();
 	}
 
@@ -178,9 +203,65 @@ export class ReliefModel {
 			const mesh = new THREE.Mesh(geometry, material);
 			this.#mesh = mesh;
 			viewer.scene.add(mesh);
+			if (this.#texture) this.#setTexture(this.#texture);
 		}
 
 		this.#built = { quality, exaggeration, smooth, heights };
+	}
+
+	/** imagery signal に合わせてマテリアルの map を差し替える。 */
+	#applyTexture(): void {
+		const id = this.imagery.value;
+		const token = ++this.#textureToken;
+		this.#textureId = id;
+
+		if (id === '') {
+			this.#setTexture(null);
+			this.imageryStatus.value = 'idle';
+			return;
+		}
+
+		const variant = this.imageryVariants.peek().find((t) => t.id === id);
+		if (!variant) {
+			this.#setTexture(null);
+			this.imageryStatus.value = 'error';
+			return;
+		}
+
+		const cached = this.#textureCache.get(id);
+		if (cached) {
+			this.#setTexture(cached);
+			this.imageryStatus.value = 'ready';
+			return;
+		}
+
+		// 先に単色へ戻しておき、読込後に差し替える。
+		this.#setTexture(null);
+		this.imageryStatus.value = 'loading';
+		loadImagery(variant)
+			.then((texture) => {
+				if (token !== this.#textureToken) {
+					texture.dispose();
+					return;
+				}
+				this.#textureCache.set(id, texture);
+				this.#setTexture(texture);
+				this.imageryStatus.value = 'ready';
+			})
+			.catch(() => {
+				if (token !== this.#textureToken) return;
+				this.imageryStatus.value = 'error';
+			});
+	}
+
+	#setTexture(texture: THREE.Texture | null): void {
+		this.#texture = texture;
+		if (!this.#mesh) return;
+		const material = this.#mesh.material;
+		material.map = texture;
+		material.color.set(texture ? '#ffffff' : COLOR);
+		material.needsUpdate = true;
+		this.#viewer?.requestRender();
 	}
 
 	#detach(): void {
@@ -190,6 +271,11 @@ export class ReliefModel {
 			this.#mesh.material.dispose();
 			this.#mesh = null;
 		}
+		for (const texture of this.#textureCache.values()) texture.dispose();
+		this.#textureCache.clear();
+		this.#texture = null;
+		this.#textureId = '';
+		this.#textureToken += 1;
 		this.#built = null;
 
 		this.#viewer?.dispose();
@@ -213,6 +299,7 @@ function buildGeometry(
 	const aspect = (lonSpan * Math.cos(midLat)) / latSpan;
 
 	const positions = new Float32Array(n * n * 3);
+	const uvs = new Float32Array(n * n * 2);
 	const elev = new Float32Array(n * n);
 
 	for (let j = 0; j < n; j++) {
@@ -232,6 +319,9 @@ function buildGeometry(
 			positions[k * 3] = (u - 0.5) * aspect * 2;
 			positions[k * 3 + 1] = (elev[k] / units) * exaggeration;
 			positions[k * 3 + 2] = (v - 0.5) * 2;
+			// sampleUV と同じく v=0 が北。行の向きを揃えるだけ（画像は flipY=false）。
+			uvs[k * 2] = u;
+			uvs[k * 2 + 1] = v;
 		}
 	}
 
@@ -254,6 +344,7 @@ function buildGeometry(
 
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+	geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 	geometry.setIndex(new THREE.BufferAttribute(index, 1));
 	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
