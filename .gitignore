@@ -6,12 +6,6 @@ dist/
 # dependencies
 node_modules/
 
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
 
 # environment variables
 .env
@@ -20,5 +14,8 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-# jetbrains setting folder
-.idea/
+# generated terrain data (build with: node scripts/build-terrain.mjs)
+public/data/
+
+# local build cache (terrain tiles)
+.cache/
