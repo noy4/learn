@@ -1,4 +1,4 @@
-import { effect, signal, untracked } from '@preact/signals-react';
+import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../relief/terrain';
@@ -7,13 +7,11 @@ export type Quality = 128 | 256 | 512;
 
 const DEFAULT_CAMERA_POS = [1.05, 1.45, 2.85] as const;
 const DEFAULT_TARGET = [0, -0.05, 0] as const;
-const SNOW_LINE = 2600;
-const ROCK_LINE = 1200;
-const SEABED = new THREE.Color('#4a6472');
+const COLOR = '#6f8fa0';
 
 /**
- * Relief view without sea level and without custom shaders: standard
- * materials, vertex colours, height baked into the position buffer.
+ * Relief view without sea level, custom shaders or elevation colours: one
+ * plain material, height baked into the position buffer.
  */
 export class ReliefModel {
 	readonly exaggeration = signal(10);
@@ -79,13 +77,16 @@ export class ReliefModel {
 	#attach(canvas: HTMLCanvasElement): void {
 		this.#canvasEl = canvas;
 
+		// renderer
 		const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
+		// camera
 		const scene = new THREE.Scene();
 		const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
 		camera.position.set(...DEFAULT_CAMERA_POS);
 
+		// controls
 		const controls = new OrbitControls(camera, canvas);
 		controls.enableDamping = false;
 		controls.minDistance = 0.55;
@@ -96,16 +97,19 @@ export class ReliefModel {
 		controls.update();
 		canvas.style.touchAction = 'none';
 
+		// lights
 		scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x2a2620, 1.4));
 		const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
 		sun.position.set(-4, 6, 6);
 		scene.add(sun);
 
+		// store
 		this.#renderer = renderer;
 		this.#scene = scene;
 		this.#camera = camera;
 		this.#controls = controls;
 
+		// lifecycle
 		window.addEventListener('resize', this.#onResize);
 		this.#resize();
 		this.#requestRender();
@@ -135,7 +139,7 @@ export class ReliefModel {
 			this.#mesh.geometry = geometry;
 		} else {
 			const material = new THREE.MeshStandardMaterial({
-				vertexColors: true,
+				color: COLOR,
 				roughness: 0.9,
 				metalness: 0,
 				side: THREE.DoubleSide,
@@ -208,19 +212,6 @@ export class ReliefModel {
 	}
 }
 
-const LOW = new THREE.Color('#3f8f4f');
-const MID = new THREE.Color('#8a7a4f');
-const HIGH = new THREE.Color('#f2f5f8');
-
-const tmpColor = new THREE.Color();
-
-function colorAt(h: number): THREE.Color {
-	if (h < 0) return tmpColor.copy(SEABED);
-	if (h < ROCK_LINE) return tmpColor.copy(LOW).lerp(MID, h / ROCK_LINE);
-	if (h < SNOW_LINE) return tmpColor.copy(MID).lerp(HIGH, (h - ROCK_LINE) / (SNOW_LINE - ROCK_LINE));
-	return tmpColor.copy(HIGH);
-}
-
 function buildGeometry(
 	meta: TerrainMeta,
 	heights: Float32Array,
@@ -235,7 +226,6 @@ function buildGeometry(
 	const aspect = (lonSpan * Math.cos(midLat)) / latSpan;
 
 	const positions = new Float32Array(n * n * 3);
-	const colors = new Float32Array(n * n * 3);
 
 	for (let j = 0; j < n; j++) {
 		const v = j / quality;
@@ -246,10 +236,6 @@ function buildGeometry(
 			positions[k * 3] = (u - 0.5) * aspect * 2;
 			positions[k * 3 + 1] = (Math.max(h, 0) / units) * exaggeration;
 			positions[k * 3 + 2] = (v - 0.5) * 2;
-			const color = colorAt(h);
-			colors[k * 3] = color.r;
-			colors[k * 3 + 1] = color.g;
-			colors[k * 3 + 2] = color.b;
 		}
 	}
 
@@ -272,7 +258,6 @@ function buildGeometry(
 
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-	geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	geometry.setIndex(new THREE.BufferAttribute(index, 1));
 	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
