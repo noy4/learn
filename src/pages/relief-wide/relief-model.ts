@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import { metersPerUnit, sampleUV, type TerrainMeta } from '../relief/terrain';
-import { loadGsiTerrain } from './data/gsi';
+import { metersPerUnit, sampleUV } from '../relief/terrain';
+import { loadTerrainData, type TerrainFileMeta } from './data/bin';
 import { Viewer } from './viewer';
 
 export type Quality = 128 | 256 | 512;
@@ -10,16 +10,18 @@ export type Status = 'idle' | 'loading' | 'ready' | 'error';
 const COLOR = '#6f8fa0';
 
 /**
- * GSI 標高タイルを読み込んで表示するビュー。シェーダー無し、単色の
- * MeshStandardMaterial で高さだけを見る。
+ * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
+ * シェーダー無し、単色の MeshStandardMaterial で高さだけを見る。
  */
 export class ReliefModel {
-	readonly exaggeration = signal(1);
+	readonly exaggeration = signal(40);
 	readonly quality = signal<Quality>(256);
 	readonly status = signal<Status>('idle');
 	readonly error = signal<string | null>(null);
 	/** タイル取得の進捗 0..1 */
 	readonly progress = signal(0);
+	/** 読み込み済みデータの地理情報（HUD 用）。 */
+	readonly meta = signal<TerrainFileMeta | null>(null);
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
@@ -27,15 +29,15 @@ export class ReliefModel {
 		this.canvas.value = el;
 	};
 
-	#terrain = signal<{ meta: TerrainMeta; heights: Float32Array } | null>(null);
-	#built: { quality: Quality; exaggeration: number; heights: Float32Array } | null = null;
+	#terrain = signal<{ meta: TerrainFileMeta; heights: Int16Array } | null>(null);
+	#built: { quality: Quality; exaggeration: number; heights: Int16Array } | null = null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
 	#token = 0;
 
 	setExaggeration(value: number): void {
-		this.exaggeration.value = Math.max(1, Math.min(50, Math.round(value)));
+		this.exaggeration.value = Math.max(1, Math.min(300, Math.round(value)));
 	}
 
 	setQuality(value: Quality): void {
@@ -53,12 +55,13 @@ export class ReliefModel {
 		this.progress.value = 0;
 
 		try {
-			const data = await loadGsiTerrain((done, total) => {
-				if (token === this.#token) this.progress.value = done / total;
+			const data = await loadTerrainData((ratio) => {
+				if (token === this.#token) this.progress.value = ratio;
 			});
 			// 新しい読み込みに追い越されたら破棄。
 			if (token !== this.#token) return;
 			this.#terrain.value = { meta: data.meta, heights: data.heights };
+			this.meta.value = data.meta;
 			this.status.value = 'ready';
 		} catch (err) {
 			if (token !== this.#token) return;
@@ -78,9 +81,9 @@ export class ReliefModel {
 				this.#detach();
 				if (canvas) {
 					this.#canvasEl = canvas;
-					// bbox は固定なので、データ到着前に画角を合わせておける。
+					// 日本列島（122–148°E / 20–46°N）が収まる画角。
 					this.#viewer = new Viewer(canvas, {
-						view: { position: [1.7, 2.0, 4.6], target: [0, 0.1, 0] },
+						view: { position: [1.3, 2.0, 2.9], target: [0, 0.05, 0] },
 					});
 				}
 			}
@@ -97,7 +100,7 @@ export class ReliefModel {
 	}
 
 	#apply(
-		terrain: { meta: TerrainMeta; heights: Float32Array } | null,
+		terrain: { meta: TerrainFileMeta; heights: Int16Array } | null,
 		quality: Quality,
 		exaggeration: number,
 	): void {
@@ -113,7 +116,12 @@ export class ReliefModel {
 		this.#viewer?.requestRender();
 	}
 
-	#buildMesh(meta: TerrainMeta, heights: Float32Array, quality: Quality, exaggeration: number): void {
+	#buildMesh(
+		meta: TerrainFileMeta,
+		heights: Int16Array,
+		quality: Quality,
+		exaggeration: number,
+	): void {
 		const viewer = this.#viewer;
 		if (!viewer) return;
 
@@ -153,8 +161,8 @@ export class ReliefModel {
 }
 
 function buildGeometry(
-	meta: TerrainMeta,
-	heights: Float32Array,
+	meta: TerrainFileMeta,
+	heights: Int16Array,
 	quality: Quality,
 	exaggeration: number,
 ): THREE.BufferGeometry {

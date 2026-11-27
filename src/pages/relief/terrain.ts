@@ -35,8 +35,11 @@ export function metersPerUnit(meta: TerrainMeta): number {
   return (Math.abs(meta.lat1 - meta.lat0) * METERS_PER_DEGREE) / 2
 }
 
+/** int16 / float32 どちらの高さグリッドも扱う。 */
+export type HeightGrid = Int16Array | Float32Array
+
 /** Grid sample in normalized u/v (v = 0 north). */
-export function sampleUV(heights: Float32Array, meta: TerrainMeta, u: number, v: number): number {
+export function sampleUV(heights: HeightGrid, meta: TerrainMeta, u: number, v: number): number {
   const { W, H } = meta
   const x = Math.min(Math.max(u, 0), 1) * (W - 1)
   const y = Math.min(Math.max(v, 0), 1) * (H - 1)
@@ -53,7 +56,7 @@ export function sampleUV(heights: Float32Array, meta: TerrainMeta, u: number, v:
 }
 
 /** Share of cells above a sea level. */
-export function landRatioAt(heights: Float32Array, sea: number): number {
+export function landRatioAt(heights: HeightGrid, sea: number): number {
   let count = 0
   for (let i = 0; i < heights.length; i++) if (heights[i] > sea) count++
   return count / heights.length
