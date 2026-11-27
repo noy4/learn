@@ -5,17 +5,23 @@ export default function PlaneScene() {
   const model = useModel(() => new PlaneModel());
 
   return (
-    <div className="relative h-dvh w-full">
-      <canvas ref={model.setCanvas} className="absolute inset-0 block size-full" />
-
-      <label className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-(--border) bg-(--card)/80 px-5 py-3 text-sm shadow-lg backdrop-blur">
-        <input
-          type="checkbox"
-          checked={model.wireframe.value}
-          onChange={(e) => model.setWireframe(e.target.checked)}
-        />
-        wireframe
-      </label>
+    <div className="fixed inset-0">
+      <canvas
+        ref={model.setCanvas}
+        className="absolute inset-0 block size-full"
+        aria-label="3D plane"
+      />
+      <div className="absolute bottom-3.5 left-1/2 z-(--z-hud) flex -translate-x-1/2 items-center gap-3 rounded-md border bg-bg-2-glass px-3.5 py-1.5 text-sm text-text backdrop-blur-bg]">
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            className="accent-accent"
+            checked={model.wireframe.value}
+            onChange={(e) => model.setWireframe(e.target.checked)}
+          />
+          wireframe
+        </label>
+      </div>
     </div>
   );
 }
