@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 
-const BBOX = { lon0: 122, lon1: 148, lat0: 20, lat1: 46 };
+const BBOX = { lon0: 127, lon1: 147, lat0: 26, lat1: 46 };
 const ZOOM = 8;
 const GRID = 2048;
 const TILE = 256;

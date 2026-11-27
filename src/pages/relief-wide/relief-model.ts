@@ -89,9 +89,9 @@ export class ReliefModel {
 				this.#detach();
 				if (canvas) {
 					this.#canvasEl = canvas;
-					// 日本列島（122–148°E / 20–46°N）が収まる画角。
+					// 日本列島（127–147°E / 26–46°N）が収まる画角。
 					this.#viewer = new Viewer(canvas, {
-						view: { position: [1.3, 2.0, 2.9], target: [0, 0.05, 0] },
+						view: { position: [1.2, 1.95, 2.85], target: [0, 0.05, 0] },
 					});
 				}
 			}
