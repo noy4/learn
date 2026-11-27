@@ -219,6 +219,14 @@
     <div class="grid-3">
       <div class="card card-accent">
         <div class="card-head">
+          <iconify-icon icon="mdi:flask-outline" noobserver></iconify-icon>
+          <h4>/relief-lab</h4>
+        </div>
+        <p>relief-wide のコピーに地表テクスチャを足した実験ページ。Esri 空中写真などを切替。</p>
+        <div class="meta">src/pages/relief-lab</div>
+      </div>
+      <div class="card">
+        <div class="card-head">
           <iconify-icon icon="mdi:image-filter-hdr" noobserver></iconify-icon>
           <h4>/relief-wide</h4>
         </div>
@@ -278,6 +286,25 @@
       </div>
     </div>
 
+    <h3><iconify-icon icon="mdi:image-multiple-outline" noobserver></iconify-icon>地表テクスチャ</h3>
+    <p class="section-desc">
+      標高と同じ bbox を<b>等間隔緯度・経度</b>に再投影して 4096² の WebP に焼く。UV をそのまま貼れる。<code>terrain.json</code> の <code>textures</code> に列挙し、パネルで切替。
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>id</th><th>内容</th><th>出典</th></tr></thead>
+        <tbody>
+          <tr><td><code>esri-imagery</code></td><td>衛星・航空写真（全球）</td><td>Esri World Imagery</td></tr>
+          <tr><td><code>gsi-ort</code></td><td>空中写真（正射補正済み）</td><td>国土地理院 <code>ort</code></td></tr>
+          <tr><td><code>gsi-relief</code></td><td>色別標高図</td><td>国土地理院 <code>relief</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <iconify-icon icon="mdi:information-outline" noobserver></iconify-icon>
+      タイルは Web Mercator。そのまま縮小すると南北が歪む（南にズレて見える）ため、出力の各画素を緯度から Mercator 座標へ逆算して最近傍サンプルする。Esri は海底を含まない。
+    </div>
+
     <h3><iconify-icon icon="mdi:source-merge" noobserver></iconify-icon>合成ルール</h3>
     <div class="table-wrap">
       <table>
@@ -329,9 +356,46 @@
       </div>
     </div>
 
+    <p class="section-desc">
+      スクリプト: <code>node scripts/build-terrain.mjs</code>。初回のみ通信、2 回目以降はキャッシュで 1 秒未満。
+    </p>
+
+    <h3><iconify-icon icon="mdi:image-sync-outline" noobserver></iconify-icon>テクスチャ生成</h3>
+    <div class="flow">
+      <div class="card">
+        <div class="card-head">
+          <iconify-icon icon="mdi:download-network-outline" noobserver></iconify-icon>
+          <h4>取得</h4>
+        </div>
+        <p>z9 タイル 1,080 枚。<code>.cache/&lt;source&gt;/</code> にキャッシュ。</p>
+      </div>
+      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
+      <div class="card">
+        <div class="card-head">
+          <iconify-icon icon="mdi:grid" noobserver></iconify-icon>
+          <h4>等緯度へ再投影</h4>
+        </div>
+        <p>出力画素の緯度 → Mercator 画素座標 → 最近傍サンプル。4096² の等間隔緯度画像にする。</p>
+      </div>
+      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
+      <div class="card">
+        <div class="card-head">
+          <iconify-icon icon="mdi:file-image-outline" noobserver></iconify-icon>
+          <h4>出力</h4>
+        </div>
+        <p><code>&lt;id&gt;-z9.webp</code> と <code>terrain.json</code> の <code>textures</code>。</p>
+      </div>
+    </div>
+    <p class="section-desc">
+      <code>node scripts/build-imagery.mjs --source=esri-imagery --zoom=9 --grid=4096</code>。<code>sharp</code> を使用。
+    </p>
+
     <pre>public/data/
-├── terrain.bin    <span class="c"># int16 LE, 4096 × 4096, metres</span>
-└── terrain.json   <span class="c"># bbox / dims / sources / min / max</span>
+├── terrain.bin          <span class="c"># int16 LE, 4096 × 4096, metres</span>
+├── esri-imagery-z9.webp <span class="c"># 4096², equirectangular</span>
+├── gsi-ort-z9.webp      <span class="c"># 空中写真</span>
+├── gsi-relief-z9.webp   <span class="c"># 色別標高図</span>
+└── terrain.json         <span class="c"># bbox / dims / variants / textures</span>
 
 {
   "lon0": 127, "lon1": 147,
@@ -339,13 +403,17 @@
   "W": 4096, "H": 4096,
   "format": "int16-le", "row0": "north",
   "zoom": 9,
-  "sources": ["国土地理院 標高タイル dem_png"],
-  "min": -58, "max": 3671, "landRatio": 0.097
+  "variants": ["gsi", "terrarium", "merged"],
+  "textures": [
+    {
+      "id": "esri-imagery",
+      "label": "Esri World Imagery",
+      "src": "esri-imagery-z9.webp",
+      "projection": "equirectangular",
+      "attribution": "Esri, Maxar, Earthstar Geographics"
+    }
+  ]
 }</pre>
-
-    <p class="section-desc">
-      スクリプト: <code>node scripts/build-terrain.mjs</code>。初回のみ通信、2 回目以降はキャッシュで 1 秒未満。
-    </p>
   </section>
 
   <!-- 05 ARCHITECTURE -->
@@ -404,9 +472,30 @@
       </div>
     </div>
 
+    <h3><iconify-icon icon="mdi:flask-outline" noobserver></iconify-icon>relief-lab の追加分</h3>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <iconify-icon icon="mdi:image-sync-outline" noobserver></iconify-icon>
+          <h4>data/imagery.ts</h4>
+        </div>
+        <p><code>textures</code> を検証して一覧化。<code>TextureLoader</code> を共有し、<code>flipY = false</code> で読む。</p>
+        <div class="meta">relief-lab/data/imagery.ts</div>
+      </div>
+      <div class="card card-accent">
+        <div class="card-head">
+          <iconify-icon icon="mdi:grid" noobserver></iconify-icon>
+          <h4>UV と map</h4>
+        </div>
+        <p><code>uv = (u, v)</code>（v=0 が北）。<code>setImagery()</code> で map を差し替え、テクスチャは id でキャッシュ。</p>
+        <div class="meta">relief-lab/relief-model.ts</div>
+      </div>
+    </div>
+
     <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>ファイル構成</h3>
     <pre>learn/
 ├── scripts/build-terrain.mjs      <span class="c"># GSI 取得 → 平均 → bin/json</span>
+├── scripts/build-imagery.mjs      <span class="c"># タイル取得 → 等緯度再投影 → webp</span>
 ├── public/data/                   <span class="c"># 生成物（公開まで gitignore）</span>
 ├── .cache/gsi-dem/                <span class="c"># タイルキャッシュ（gitignore）</span>
 └── src/
@@ -414,6 +503,8 @@
     ├── styles/global.css
     └── pages/
         ├── index.astro            <span class="c"># カード一覧（新着順）</span>
+        ├── relief-lab/            <span class="c"># relief-wide 派生＋テクスチャ</span>
+        │   └── data/imagery.ts
         ├── relief-wide/           <span class="c"># 日本列島ビュー</span>
         │   ├── index.astro / ReliefWideScene.tsx
         │   ├── relief-model.ts / viewer.ts
@@ -445,13 +536,21 @@
         <p>GSI のみ / GMRT のみ / 合成 の 3 種を同一グリッドで切替。パネルのセレクタと <code>Map&lt;id, Int16Array&gt;</code> キャッシュ。</p>
         <div class="meta">data/ + UI</div>
       </div>
+      <div class="card">
+        <div class="card-head">
+          <iconify-icon icon="mdi:image-check-outline" noobserver></iconify-icon>
+          <h4>地表テクスチャ <span style="color:var(--accent)">✓</span></h4>
+        </div>
+        <p>実装済み（relief-lab）。Esri / GSI 空中写真 / 色別標高図を等緯度へ再投影して切替。</p>
+        <div class="meta">scripts/build-imagery.mjs</div>
+      </div>
       <div class="card card-todo">
         <div class="card-head">
-          <iconify-icon icon="mdi:image-outline" noobserver></iconify-icon>
-          <h4>地表テクスチャ</h4>
+          <iconify-icon icon="mdi:resize" noobserver></iconify-icon>
+          <h4>縦横比の見直し</h4>
         </div>
-        <p>空中写真を貼ると海岸線と土地被覆が読める。陸海の塗り分けは不要になる。UV は bbox に合わせる。</p>
-        <div class="meta">data/imagery</div>
+        <p>メッシュ X を <code>cos(midLat)</code> で縮めており、正距画像と縦横比が一致しない。aspect=1 か、画像側のスケール調整で揃える。</p>
+        <div class="meta">relief-model</div>
       </div>
       <div class="card card-todo">
         <div class="card-head">
@@ -494,6 +593,10 @@
           <tr><td>高さ基準</td><td>GSI は日本の標高、GMRT/GEBCO は概ね平均海面</td><td>合成時にオフセット補正</td></tr>
           <tr><td>容量</td><td><code>terrain.bin</code> 32MB</td><td>gzip / タイル分割 / 解像度段階</td></tr>
           <tr><td>HUD</td><td>bbox・min/max・grid のみ</td><td>必要になったら拡張</td></tr>
+          <tr><td>画像の緯度ズレ</td><td>Mercator タイルを単純縮小すると南にズレる</td><td>等緯度へ再投影（<code>build-imagery</code>）— 対処済み</td></tr>
+          <tr><td>縦横比</td><td>メッシュ X を <code>cos(midLat)</code> で縮小、画像は正距</td><td>aspect の扱いを決める</td></tr>
+          <tr><td>テクスチャ容量</td><td>4096² WebP で 1.1–2.2MB / 枚</td><td>解像度段階・必要時のみ読込</td></tr>
+          <tr><td>Esri の海底</td><td>World Imagery は海底地形を含まない</td><td>海底は GMRT/GEBCO から色生成</td></tr>
         </tbody>
       </table>
     </div>
@@ -507,6 +610,7 @@
           <tr><td>品質</td><td>128 / 256 / 512</td><td>メッシュ再構築</td></tr>
           <tr><td>平滑化</td><td>ON / OFF</td><td>3×3 メディアン。512 で ON 推奨</td></tr>
           <tr><td>カメラ</td><td>ドラッグ / ホイール</td><td>OrbitControls。水平より下には回らない</td></tr>
+          <tr><td>画像</td><td>単色 / Esri / GSI 空中写真 / 色別標高図</td><td>relief-lab のみ。テクスチャ差し替え</td></tr>
         </tbody>
       </table>
     </div>
@@ -518,6 +622,7 @@
       Related
     </div>
     <p>参考実装: <code>sea-drain-viewer</code>（<code>docs/spec.html</code> / <code>scripts/build-terrain.py</code>）</p>
+    <p>画像: Esri World Imagery（帰属必須） / 国土地理院 <code>ort</code>・<code>relief</code></p>
     <p>データ: 国土地理院 標高タイル <code>dem_png</code>（<a href="https://maps.gsi.go.jp/development/elevation_s.html" style="color:var(--primary)">標高タイル仕様</a>） / GMRT（予定）</p>
     <div class="colophon">relief viewer SPEC · learn · created 2026-11-28</div>
   </footer>
