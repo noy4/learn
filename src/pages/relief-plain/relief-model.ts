@@ -1,13 +1,10 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Viewer } from '../../lib/three/viewer';
 import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../relief/terrain';
 
 export type Quality = 128 | 256 | 512;
 
-const DEFAULT_CAMERA_POS = [1, 1.5, 3] as const;
-const DEFAULT_TARGET = [0, 0, 0] as const;
-const CAMERA_DISTANCE = { min: 0.5, max: 8 } as const;
 const COLOR = '#6f8fa0';
 
 /**
@@ -27,13 +24,8 @@ export class ReliefModel {
 	#terrain: { meta: TerrainMeta; heights: Float32Array } | null = null;
 	#built: { quality: Quality; exaggeration: number } | null = null;
 	#canvasEl: HTMLCanvasElement | null = null;
-	#renderer: THREE.WebGLRenderer | null = null;
-	#scene: THREE.Scene | null = null;
-	#camera: THREE.PerspectiveCamera | null = null;
-	#controls: OrbitControls | null = null;
+	#viewer: Viewer | null = null;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
-	#frame = 0;
-	#needsRender = false;
 
 	constructor() {
 		this.#terrain = generateTerrain();
@@ -48,13 +40,7 @@ export class ReliefModel {
 	}
 
 	resetCamera(): void {
-		const camera = this.#camera;
-		const controls = this.#controls;
-		if (!camera || !controls) return;
-		camera.position.set(...DEFAULT_CAMERA_POS);
-		controls.target.set(...DEFAULT_TARGET);
-		controls.update();
-		this.#requestRender();
+		this.#viewer?.resetCamera();
 	}
 
 	subscribe(): () => void {
@@ -65,7 +51,10 @@ export class ReliefModel {
 
 			if (canvas !== this.#canvasEl) {
 				this.#detach();
-				if (canvas) this.#attach(canvas);
+				if (canvas) {
+					this.#canvasEl = canvas;
+					this.#viewer = new Viewer(canvas);
+				}
 			}
 			this.#apply(exaggeration, quality);
 		});
@@ -75,47 +64,6 @@ export class ReliefModel {
 		};
 	}
 
-	#attach(canvas: HTMLCanvasElement): void {
-		this.#canvasEl = canvas;
-
-		// renderer
-		const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-		// camera
-		const scene = new THREE.Scene();
-		const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
-		camera.position.set(...DEFAULT_CAMERA_POS);
-
-		// controls
-		const controls = new OrbitControls(camera, canvas);
-		controls.enableDamping = false;
-		controls.minDistance = CAMERA_DISTANCE.min;
-		controls.maxDistance = CAMERA_DISTANCE.max;
-		controls.maxPolarAngle = Math.PI * 0.495;
-		controls.target.set(...DEFAULT_TARGET);
-		controls.addEventListener('change', this.#requestRender);
-		controls.update();
-		canvas.style.touchAction = 'none';
-
-		// lights
-		scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x2a2620, 1.4));
-		const sun = new THREE.DirectionalLight(0xfff2dc, 2.2);
-		sun.position.set(-4, 6, 6);
-		scene.add(sun);
-
-		// store
-		this.#renderer = renderer;
-		this.#scene = scene;
-		this.#camera = camera;
-		this.#controls = controls;
-
-		// lifecycle
-		window.addEventListener('resize', this.#onResize);
-		this.#resize();
-		this.#requestRender();
-	}
-
 	#apply(exaggeration: number, quality: Quality): void {
 		const terrain = this.#terrain;
 		const stale =
@@ -123,15 +71,15 @@ export class ReliefModel {
 			this.#built?.quality !== quality ||
 			this.#built.exaggeration !== exaggeration;
 
-		if (terrain && this.#renderer && this.#scene && stale) {
+		if (terrain && this.#viewer && stale) {
 			this.#buildMesh(terrain.meta, terrain.heights, quality, exaggeration);
 		}
-		this.#requestRender();
+		this.#viewer?.requestRender();
 	}
 
 	#buildMesh(meta: TerrainMeta, heights: Float32Array, quality: Quality, exaggeration: number): void {
-		const scene = this.#scene;
-		if (!scene) return;
+		const viewer = this.#viewer;
+		if (!viewer) return;
 
 		const geometry = buildGeometry(meta, heights, quality, exaggeration);
 
@@ -147,68 +95,23 @@ export class ReliefModel {
 			});
 			const mesh = new THREE.Mesh(geometry, material);
 			this.#mesh = mesh;
-			scene.add(mesh);
+			viewer.scene.add(mesh);
 		}
 
 		this.#built = { quality, exaggeration };
 	}
 
-	#requestRender = (): void => {
-		this.#needsRender = true;
-		if (this.#frame || !this.#renderer) return;
-		this.#frame = requestAnimationFrame(this.#renderFrame);
-	};
-
-	#renderFrame = (): void => {
-		this.#frame = 0;
-		if (!this.#needsRender) return;
-		this.#needsRender = false;
-		const renderer = this.#renderer;
-		const scene = this.#scene;
-		const camera = this.#camera;
-		if (renderer && scene && camera) renderer.render(scene, camera);
-	};
-
-	#resize(): void {
-		const canvas = this.#canvasEl;
-		const renderer = this.#renderer;
-		const camera = this.#camera;
-		if (!canvas || !renderer || !camera) return;
-		const w = canvas.clientWidth;
-		const h = canvas.clientHeight;
-		if (w === 0 || h === 0) return;
-		renderer.setSize(w, h, false);
-		camera.aspect = w / h;
-		camera.updateProjectionMatrix();
-		this.#requestRender();
-	}
-
-	#onResize = (): void => {
-		this.#resize();
-	};
-
 	#detach(): void {
-		window.removeEventListener('resize', this.#onResize);
-		if (this.#frame) cancelAnimationFrame(this.#frame);
-		this.#frame = 0;
-		this.#needsRender = false;
-
-		this.#controls?.removeEventListener('change', this.#requestRender);
-		this.#controls?.dispose();
-		this.#controls = null;
-
-		if (this.#mesh) {
-			this.#scene?.remove(this.#mesh);
+		if (this.#mesh && this.#viewer) {
+			this.#viewer.scene.remove(this.#mesh);
 			this.#mesh.geometry.dispose();
 			this.#mesh.material.dispose();
 			this.#mesh = null;
 		}
 		this.#built = null;
 
-		this.#renderer?.dispose();
-		this.#renderer = null;
-		this.#scene = null;
-		this.#camera = null;
+		this.#viewer?.dispose();
+		this.#viewer = null;
 		this.#canvasEl = null;
 	}
 }
