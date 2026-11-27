@@ -1,5 +1,6 @@
 import { useModel } from '../../lib/use-model';
 import { Hud } from './components/Hud';
+import { LoadingOverlay } from './components/LoadingOverlay';
 import { ReliefControlPanel } from './components/ReliefControlPanel';
 import { ReliefModel } from './relief-model';
 
@@ -15,6 +16,7 @@ export default function ReliefRealScene() {
 			/>
 			<Hud model={model} />
 			<ReliefControlPanel model={model} />
+			<LoadingOverlay model={model} />
 		</div>
 	);
 }
