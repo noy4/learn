@@ -5,6 +5,7 @@
  * シーン1ユニット = `latSpan / 2` 度。`metersPerUnit` はこの換算。
  */
 
+/** グリッドの地理情報。 */
 export interface TerrainMeta {
 	lon0: number;
 	lon1: number;
@@ -12,9 +13,6 @@ export interface TerrainMeta {
 	lat1: number;
 	W: number;
 	H: number;
-	min: number;
-	max: number;
-	landRatio: number;
 }
 
 const METERS_PER_DEGREE = 111_320;

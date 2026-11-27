@@ -4,6 +4,7 @@ import type { ReliefModel } from '../relief-model';
 export function Hud({ model }: { model: ReliefModel }) {
 	const meta = model.meta.value;
 	const quality = model.quality.value;
+	const variant = meta?.variants.find((v) => v.id === model.source.value);
 	const vertices = ((quality + 1) ** 2).toLocaleString('ja-JP');
 
 	return (
@@ -11,17 +12,17 @@ export function Hud({ model }: { model: ReliefModel }) {
 			<HudTitle />
 			{meta ? (
 				<>
-					<div>{meta.sources?.[0] ?? '標高データ'}{meta.zoom ? ` (z${meta.zoom})` : ''}</div>
+					<div>{variant?.label ?? '標高データ'}{meta.zoom ? ` (z${meta.zoom})` : ''}</div>
 					<div>
 						{meta.lon0}–{meta.lon1}°E / {meta.lat0}–{meta.lat1}°N
 					</div>
 					<div>
-						最高 <b className="font-semibold text-text">{meta.max.toLocaleString('ja-JP')} m</b>
+						最高 <b className="font-semibold text-text">{(variant?.max ?? 0).toLocaleString('ja-JP')} m</b>
 						{' / '}
-						最低 <b className="font-semibold text-text">{meta.min.toLocaleString('ja-JP')} m</b>
+						最低 <b className="font-semibold text-text">{(variant?.min ?? 0).toLocaleString('ja-JP')} m</b>
 					</div>
 					<div>
-						{meta.W}² grid / 陸 {((meta.landRatio ?? 0) * 100).toFixed(1)}%
+						{meta.W}² grid / 陸 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%
 					</div>
 					<div>
 						頂点 <b className="font-semibold text-text">{vertices}</b>（{quality} grid）

@@ -1,7 +1,12 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import { metersPerUnit, sampleUV } from '../../lib/terrain';
-import { loadTerrainData, type TerrainFileMeta } from './data/bin';
+import {
+	loadTerrainMeta,
+	loadTerrainVariant,
+	type TerrainFileMeta,
+	type TerrainVariant,
+} from './data/bin';
 import { Viewer } from './viewer';
 
 export type Quality = 128 | 256 | 512;
@@ -11,18 +16,23 @@ const COLOR = '#6f8fa0';
 
 /**
  * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
+ * データセット（GSI / Terrarium / 合成）を切り替えられる。
  * シェーダー無し、単色の MeshStandardMaterial で高さだけを見る。
  */
 export class ReliefModel {
-	readonly exaggeration = signal(40);
+	readonly exaggeration = signal(20);
 	readonly quality = signal<Quality>(256);
-	/** 単セルノイズを抑える 3×3 ボックスブラー。 */
+	/** 単セルノイズを抑える 3×3 メディアン。 */
 	readonly smooth = signal(false);
+
 	readonly status = signal<Status>('idle');
 	readonly error = signal<string | null>(null);
-	/** タイル取得の進捗 0..1 */
+	/** 読み込み中タイルの進捗 0..1 */
 	readonly progress = signal(0);
-	/** 読み込み済みデータの地理情報（HUD 用）。 */
+
+	/** 選択中のデータセット id。 */
+	readonly source = signal('');
+	readonly variants = signal<TerrainVariant[]>([]);
 	readonly meta = signal<TerrainFileMeta | null>(null);
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
@@ -37,6 +47,7 @@ export class ReliefModel {
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
+	#metaFile: TerrainFileMeta | null = null;
 	#token = 0;
 
 	setExaggeration(value: number): void {
@@ -51,6 +62,13 @@ export class ReliefModel {
 		this.smooth.value = !this.smooth.value;
 	}
 
+	/** データセットを切り替える（同じ id なら何もしない）。 */
+	setSource(id: string): void {
+		if (id === this.source.value) return;
+		this.source.value = id;
+		this.load();
+	}
+
 	resetCamera(): void {
 		this.#viewer?.resetCamera();
 	}
@@ -62,13 +80,22 @@ export class ReliefModel {
 		this.progress.value = 0;
 
 		try {
-			const data = await loadTerrainData((ratio) => {
+			const meta = this.#metaFile ?? (await loadTerrainMeta());
+			if (token !== this.#token) return;
+			this.#metaFile = meta;
+			this.variants.value = meta.variants;
+
+			if (!this.source.peek()) {
+				this.source.value = meta.default ?? meta.variants[0].id;
+			}
+
+			const data = await loadTerrainVariant(meta, this.source.peek(), '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});
-			// 新しい読み込みに追い越されたら破棄。
 			if (token !== this.#token) return;
-			this.#terrain.value = { meta: data.meta, heights: data.heights };
-			this.meta.value = data.meta;
+
+			this.#terrain.value = { meta, heights: data.heights };
+			this.meta.value = meta;
 			this.status.value = 'ready';
 		} catch (err) {
 			if (token !== this.#token) return;
@@ -91,7 +118,7 @@ export class ReliefModel {
 					this.#canvasEl = canvas;
 					// 日本列島（127–147°E / 26–46°N）が収まる画角。
 					this.#viewer = new Viewer(canvas, {
-						view: { position: [1.2, 1.95, 2.85], target: [0, 0.05, 0] },
+						view: { position: [1.4, 2.2, 3.2], target: [0, 0, 0] },
 					});
 				}
 			}
@@ -203,7 +230,7 @@ function buildGeometry(
 			const u = i / quality;
 			const k = j * n + i;
 			positions[k * 3] = (u - 0.5) * aspect * 2;
-			positions[k * 3 + 1] = (Math.max(elev[k], 0) / units) * exaggeration;
+			positions[k * 3 + 1] = (elev[k] / units) * exaggeration;
 			positions[k * 3 + 2] = (v - 0.5) * 2;
 		}
 	}

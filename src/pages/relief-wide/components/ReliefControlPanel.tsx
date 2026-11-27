@@ -13,7 +13,7 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 		<PanelRoot>
 			<Row>
 				<SectionTitle>Relief</SectionTitle>
-				<span className="text-sm text-muted">海面なし・標高そのまま</span>
+				<span className="text-sm text-muted">標高そのまま</span>
 			</Row>
 
 			<Row sub>
@@ -28,6 +28,23 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 				onChange={(event) => model.setExaggeration(Number(event.currentTarget.value))}
 				aria-label="高さ誇張"
 			/>
+
+			<Row sub>
+				<span>データ</span>
+				<span>{model.variants.value.find((v) => v.id === model.source.value)?.label ?? '—'}</span>
+			</Row>
+			<div className="mt-2 flex flex-wrap gap-1.5">
+				{model.variants.value.map((variant) => (
+					<PanelButton
+						key={variant.id}
+						active={variant.id === model.source.value}
+						onClick={() => model.setSource(variant.id)}
+						disabled={model.status.value !== 'ready'}
+					>
+						{variant.label}
+					</PanelButton>
+				))}
+			</div>
 
 			<Row sub>
 				<span>品質</span>

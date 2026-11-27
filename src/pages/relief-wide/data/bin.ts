@@ -1,11 +1,11 @@
-/** 標高グリッドの地理情報。`lib/terrain.ts` の TerrainMeta と構造互換。 */
-export interface TerrainMeta {
-	lon0: number;
-	lon1: number;
-	lat0: number;
-	lat1: number;
-	W: number;
-	H: number;
+import type { TerrainMeta } from '../../../lib/terrain';
+
+/** 切り替え可能なデータセット 1 種。 */
+export interface TerrainVariant {
+	id: string;
+	label: string;
+	/** terrain.json からの相対パス。 */
+	src: string;
 	min: number;
 	max: number;
 	landRatio: number;
@@ -17,13 +17,14 @@ export type TerrainFileMeta = TerrainMeta & {
 	row0: 'north';
 	zoom?: number;
 	sources?: string[];
+	variants: TerrainVariant[];
+	default?: string;
 	generatedAt?: string;
 };
 
 export interface TerrainData {
-	meta: TerrainFileMeta;
-	/** 標高グリッド（m, row0=north）。 */
 	heights: Int16Array;
+	variant: TerrainVariant;
 }
 
 /** Content-Length が取れる場合は読み込み進捗を通知しながら本体を取得する。 */
@@ -58,29 +59,38 @@ async function fetchBinary(
 	return out.buffer;
 }
 
-/**
- * `public/data/terrain.json` + `terrain.bin`（int16-le, row0=north）を読む。
- * scripts/build-terrain.mjs が生成する形式。
- */
-export async function loadTerrainData(
-	onProgress?: (ratio: number) => void,
-	metaUrl = '/data/terrain.json',
-): Promise<TerrainData> {
-	const metaRes = await fetch(metaUrl);
-	if (!metaRes.ok) throw new Error(`terrain.json: HTTP ${metaRes.status}`);
-	const meta = (await metaRes.json()) as TerrainFileMeta;
+/** `terrain.json` を読み、形式を検証して返す。 */
+export async function loadTerrainMeta(metaUrl = '/data/terrain.json'): Promise<TerrainFileMeta> {
+	const res = await fetch(metaUrl);
+	if (!res.ok) throw new Error(`terrain.json: HTTP ${res.status}`);
+	const meta = (await res.json()) as TerrainFileMeta;
 
 	if (meta.format !== 'int16-le' || meta.row0 !== 'north') {
 		throw new Error(`未対応の形式: ${meta.format ?? '?'} / ${meta.row0 ?? '?'}`);
 	}
+	if (!Array.isArray(meta.variants) || meta.variants.length === 0) {
+		throw new Error('terrain.json: variants が空です');
+	}
+	return meta;
+}
 
-	const binUrl = new URL('terrain.bin', new URL(metaUrl, window.location.href)).href;
-	const buffer = await fetchBinary(binUrl, onProgress);
+/** 指定した variant の高さグリッドを取得する。 */
+export async function loadTerrainVariant(
+	meta: TerrainFileMeta,
+	id: string,
+	srcBase = '/data/',
+	onProgress?: (ratio: number) => void,
+): Promise<TerrainData> {
+	const variant = meta.variants.find((v) => v.id === id);
+	if (!variant) throw new Error(`未知のデータセット: ${id}`);
+
+	const url = new URL(variant.src, new URL(srcBase, window.location.href)).href;
+	const buffer = await fetchBinary(url, onProgress);
 
 	const expected = meta.W * meta.H * 2;
 	if (buffer.byteLength !== expected) {
-		throw new Error(`terrain.bin: ${expected} bytes を期待、実際は ${buffer.byteLength}`);
+		throw new Error(`${variant.src}: ${expected} bytes を期待、実際は ${buffer.byteLength}`);
 	}
 
-	return { meta, heights: new Int16Array(buffer) };
+	return { heights: new Int16Array(buffer), variant };
 }

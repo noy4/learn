@@ -7,7 +7,14 @@ import type { TerrainMeta } from '../../lib/terrain';
 
 const BBOX = { lon0: 138, lon1: 142, lat0: 34, lat1: 38 };
 
-export const META: TerrainMeta = {
+/** ダミー生成結果のメタ（地理情報 + 統計）。 */
+export type DummyTerrainMeta = TerrainMeta & {
+	min: number;
+	max: number;
+	landRatio: number;
+};
+
+export const META: DummyTerrainMeta = {
 	...BBOX,
 	W: 512,
 	H: 512,
@@ -73,7 +80,7 @@ function ridged(x: number, y: number, seed: number, octaves = 5): number {
 	return sum / norm;
 }
 
-export function generateTerrain(): { meta: TerrainMeta; heights: Float32Array } {
+export function generateTerrain(): { meta: DummyTerrainMeta; heights: Float32Array } {
 	const { W, H } = META;
 	const heights = new Float32Array(W * H);
 	// Splat mountain centres, then take the max so ranges connect.
@@ -125,7 +132,7 @@ export function generateTerrain(): { meta: TerrainMeta; heights: Float32Array } 
 	// Soft box blur so the exaggerated relief reads as ridges, not needles.
 	blur(heights, W, H);
 
-	const meta: TerrainMeta = {
+	const meta: DummyTerrainMeta = {
 		...META,
 		min: Math.round(min),
 		max: Math.round(max),

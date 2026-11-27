@@ -1,5 +1,8 @@
-// 日本全域の GSI 標高タイル(dem_png) を取得し、4096² の int16 グリッドに
-// 再サンプルして public/data/terrain.bin + terrain.json を書き出す。
+// 日本全域の標高グリッドを生成する。
+//   陸 : 国土地理院 標高タイル dem_png
+//   海 : Terrarium (Mapzen elevation-tiles-prod / ETOPO1・GEBCO 由来)
+// 同じグリッドで 3 種類（gsi / terrarium / merged）を出力し、フロントで
+// 切り替えられるようにする。
 //
 //   node scripts/build-terrain.mjs
 //
@@ -15,10 +18,22 @@ const GRID = 4096;
 const TILE = 256;
 const CONCURRENCY = 8;
 const OUT_DIR = new URL('../public/data/', import.meta.url);
-// 取得済みタイルは使い回す（.cache/ は git 対象外）。
-const CACHE_DIR = new URL('../.cache/gsi-dem/', import.meta.url);
+const CACHE_DIR = new URL('../.cache/', import.meta.url);
 
-const tileUrl = (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`;
+const SOURCES = [
+	{
+		id: 'gsi',
+		cache: new URL('gsi-dem/', CACHE_DIR),
+		url: (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`,
+		decode: decodeGsi,
+	},
+	{
+		id: 'terrarium',
+		cache: new URL('terrarium/', CACHE_DIR),
+		url: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
+		decode: decodeTerrarium,
+	},
+];
 
 const lonToTileX = (lon, z) => ((lon + 180) / 360) * 2 ** z;
 const latToTileY = (lat, z) => {
@@ -26,7 +41,7 @@ const latToTileY = (lat, z) => {
 	return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** z;
 };
 
-/** 8bit RGB・非インターレースの PNG を RGBA ではなく RGB のまま返す。 */
+/** 8bit RGB・非インターレースの PNG を RGB のまま返す。 */
 function decodePng(buffer) {
 	if (buffer.readUInt32BE(0) !== 0x89504e47) throw new Error('not a PNG');
 
@@ -93,32 +108,36 @@ function decodePng(buffer) {
 	return { width, height, rgb: out };
 }
 
-/** RGB → 標高(m)。(128,0,0) は無効値で null。 */
-function decodeElevation(r, g, b) {
+/** GSI: 24bit 符号付き × 0.01m。(128,0,0) は欠損。 */
+function decodeGsi(r, g, b) {
 	if (r === 128 && g === 0 && b === 0) return null;
 	const x = r * 65536 + g * 256 + b;
 	const h = (x >= 0x800000 ? x - 0x1000000 : x) * 0.01;
-	// 標高としてあり得ない値は無効扱い（形式変更時の保険）。
+	return h < -11000 || h > 9000 ? null : h;
+}
+
+/** Terrarium: (R*256 + G + B/256) - 32768 m。異常値は無効扱い。 */
+function decodeTerrarium(r, g, b) {
+	const h = r * 256 + g + b / 256 - 32768;
 	return h < -11000 || h > 9000 ? null : h;
 }
 
 /** 取得済みキャッシュ優先でタイル PNG を返す。404 は null。 */
-async function fetchTilePng(x, y) {
-	const dir = new URL(`${ZOOM}/${x}/`, CACHE_DIR);
+async function fetchTilePng(source, x, y) {
+	const dir = new URL(`${ZOOM}/${x}/`, source.cache);
 	const pngPath = new URL(`${y}.png`, dir);
 	const missPath = new URL(`${y}.404`, dir);
 
-	// 404（海・データ無し）もマーカーで覚えておく。
 	if (existsSync(missPath)) return null;
 	if (existsSync(pngPath)) return readFile(pngPath);
 
-	const res = await fetch(tileUrl(ZOOM, x, y));
+	const res = await fetch(source.url(ZOOM, x, y));
 	if (res.status === 404) {
 		await mkdir(dir, { recursive: true });
 		await writeFile(missPath, '');
 		return null;
 	}
-	if (!res.ok) throw new Error(`tile ${ZOOM}/${x}/${y}: HTTP ${res.status}`);
+	if (!res.ok) throw new Error(`${source.id} ${ZOOM}/${x}/${y}: HTTP ${res.status}`);
 
 	const png = Buffer.from(await res.arrayBuffer());
 	await mkdir(dir, { recursive: true });
@@ -133,24 +152,25 @@ async function main() {
 	const y1 = Math.floor(latToTileY(BBOX.lat0, ZOOM));
 	const total = (x1 - x0 + 1) * (y1 - y0 + 1);
 
-	console.log(`tiles: x ${x0}..${x1}, y ${y0}..${y1} = ${total}`);
+	console.log(`tiles: x ${x0}..${x1}, y ${y0}..${y1} = ${total} × ${SOURCES.length} sources`);
 
 	const W = GRID;
 	const H = GRID;
-	// 出力セルごとの累積値とサンプル数。ソースは 1 セルあたり複数画素を平均する。
-	const acc = new Float64Array(W * H);
-	const cnt = new Uint16Array(W * H);
+	const cells = W * H;
+
+	// ソースごとに 1 セルあたりの平均を取る（ソースは 1 セルに複数画素が入る）。
+	const layers = SOURCES.map(() => ({ acc: new Float32Array(cells), cnt: new Uint16Array(cells) }));
 
 	const lonScale = (W - 1) / (BBOX.lon1 - BBOX.lon0);
 	const latScale = (H - 1) / (BBOX.lat1 - BBOX.lat0);
 
-	/** タイルを出力グリッドへ加算する（範囲外・無効値は捨てる）。 */
-	const accumulate = (tile, tx, ty) => {
+	/** タイルを出力グリッドへ加算する。 */
+	const accumulate = (layer, decode, tile, tx, ty) => {
 		const baseX = tx * TILE;
 		const baseY = ty * TILE;
+
 		for (let py = 0; py < TILE; py++) {
 			const gy = baseY + py;
-			// メルカトル y → 緯度 → 出力行。
 			const n = Math.PI - (2 * Math.PI * (gy + 0.5)) / (TILE * 2 ** ZOOM);
 			const lat = (Math.atan(Math.sinh(n)) * 180) / Math.PI;
 			const j = Math.round((BBOX.lat1 - lat) * latScale);
@@ -159,7 +179,7 @@ async function main() {
 
 			for (let px = 0; px < TILE; px++) {
 				const o = (py * TILE + px) * 3;
-				const e = decodeElevation(tile.rgb[o], tile.rgb[o + 1], tile.rgb[o + 2]);
+				const e = decode(tile.rgb[o], tile.rgb[o + 1], tile.rgb[o + 2]);
 				if (e === null) continue;
 
 				const gx = baseX + px;
@@ -168,8 +188,8 @@ async function main() {
 				if (i < 0 || i >= W) continue;
 
 				const k = row + i;
-				acc[k] += e;
-				cnt[k] += 1;
+				layer.acc[k] += e;
+				layer.cnt[k] += 1;
 			}
 		}
 	};
@@ -181,34 +201,70 @@ async function main() {
 	for (let i = 0; i < keys.length; i += CONCURRENCY) {
 		const batch = keys.slice(i, i + CONCURRENCY);
 		const results = await Promise.all(
-			batch.map(async ({ x, y }) => ({ x, y, png: await fetchTilePng(x, y) })),
+			batch.map(async ({ x, y }) => {
+				const pngs = await Promise.all(SOURCES.map((s) => fetchTilePng(s, x, y)));
+				return { x, y, pngs };
+			}),
 		);
-		for (const { x, y, png } of results) {
-			if (png) accumulate(decodePng(png), x, y);
+		for (const { x, y, pngs } of results) {
+			pngs.forEach((png, s) => {
+				if (png) accumulate(layers[s], SOURCES[s].decode, decodePng(png), x, y);
+			});
 			done += 1;
 		}
 		if (done % 100 === 0 || done === total) console.log(`  ${done}/${total}`);
 	}
 
-	// 平均して int16 に。サンプルが無いセル（海・範囲外）は 0。
-	const heights = new Int16Array(W * H);
-	let min = Infinity;
-	let max = -Infinity;
-	let above = 0;
-	for (let k = 0; k < heights.length; k++) {
-		const h = cnt[k] > 0 ? Math.round(acc[k] / cnt[k]) : 0;
-		heights[k] = h;
-		if (h < min) min = h;
-		if (h > max) max = h;
-		if (h > 0) above += 1;
+	// 同一グリッドで 3 種類を出力する。合成は GSI 優先、欠損は Terrarium。
+	const gsi = layers[0];
+	const terrarium = layers[1];
+
+	const pick = (k, sources) => {
+		for (const id of sources) {
+			const layer = id === 'gsi' ? gsi : terrarium;
+			if (layer.cnt[k] > 0) return Math.round(layer.acc[k] / layer.cnt[k]);
+		}
+		return 0;
+	};
+
+	const outputs = [
+		{ id: 'gsi', label: 'GSI', src: 'gsi.bin', sources: ['gsi'] },
+		{ id: 'terrarium', label: 'Terrarium', src: 'terrarium.bin', sources: ['terrarium'] },
+		{ id: 'merged', label: '合成', src: 'merged.bin', sources: ['gsi', 'terrarium'] },
+	];
+
+	const variants = [];
+
+	for (const out of outputs) {
+		const heights = new Int16Array(cells);
+		let min = Infinity;
+		let max = -Infinity;
+		let above = 0;
+
+		for (let k = 0; k < cells; k++) {
+			const h = pick(k, out.sources);
+			heights[k] = h;
+			if (h < min) min = h;
+			if (h > max) max = h;
+			if (h > 0) above += 1;
+		}
+
+		const bin = Buffer.alloc(heights.length * 2);
+		for (let i = 0; i < heights.length; i++) bin.writeInt16LE(heights[i], i * 2);
+		await mkdir(OUT_DIR, { recursive: true });
+		await writeFile(new URL(out.src, OUT_DIR), bin);
+
+		variants.push({
+			id: out.id,
+			label: out.label,
+			src: out.src,
+			min,
+			max,
+			landRatio: Number((above / cells).toFixed(4)),
+		});
+
+		console.log(`  ${out.src}: ${(bin.length / 1024 / 1024).toFixed(1)} MiB, min ${min}, max ${max}`);
 	}
-
-	await mkdir(OUT_DIR, { recursive: true });
-
-	// int16 LE で書き出す（プラットフォームの endian に依存させない）。
-	const bin = Buffer.alloc(heights.length * 2);
-	for (let i = 0; i < heights.length; i++) bin.writeInt16LE(heights[i], i * 2);
-	await writeFile(new URL('terrain.bin', OUT_DIR), bin);
 
 	const meta = {
 		...BBOX,
@@ -217,16 +273,14 @@ async function main() {
 		format: 'int16-le',
 		row0: 'north',
 		zoom: ZOOM,
-		sources: ['国土地理院 標高タイル dem_png'],
-		min,
-		max,
-		landRatio: Number((above / heights.length).toFixed(4)),
+		sources: ['国土地理院 標高タイル dem_png（陸）', 'Terrarium / ETOPO1・GEBCO（海）'],
+		variants,
+		default: 'merged',
 		generatedAt: new Date().toISOString(),
 	};
 	await writeFile(new URL('terrain.json', OUT_DIR), `${JSON.stringify(meta, null, 2)}\n`);
 
-	console.log(`ok: ${W}x${H}, min ${min}, max ${max}, land ${(meta.landRatio * 100).toFixed(1)}%`);
-	console.log(`    bin ${(bin.length / 1024 / 1024).toFixed(1)} MiB`);
+	console.log(`ok: ${W}x${H}, zoom ${ZOOM}, variants ${variants.map((v) => v.id).join(' / ')}`);
 }
 
 await main();
