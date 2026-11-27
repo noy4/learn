@@ -3,38 +3,19 @@ import '../styles/global.css'
 import IconBox from '~icons/lucide/box'
 import IconArrowRight from '~icons/lucide/arrow-right'
 import IconMountain from '~icons/lucide/mountain'
-import IconTriangle from '~icons/lucide/triangle'
 
 // 新しいページのカードは必ず配列の先頭に追加する（降順＝新着順で表示される）
 const pages = [
   {
     href: '/relief-wide',
     label: 'Relief (wide)',
-    desc: '広域（日本列島）用のビュー。データ未接続',
-    icon: IconMountain,
-  },
-  {
-    href: '/relief-real',
-    label: 'Relief (real)',
-    desc: '実標高モデル対応のビュー（データは未接続）',
+    desc: 'ビルド済み標高データで日本列島を 3D 表示',
     icon: IconMountain,
   },
   {
     href: '/relief-plain',
     label: 'Relief (no sea)',
     desc: '海面スライダー無しで標高をそのまま表示',
-    icon: IconMountain,
-  },
-  {
-    href: '/terrain',
-    label: 'Terrain',
-    desc: 'シェーダー無し・頂点カラーのシンプルな地形ビュー',
-    icon: IconTriangle,
-  },
-  {
-    href: '/relief',
-    label: 'Relief',
-    desc: 'ダミー標高モデルを海面スライダー付きで 3D 表示',
     icon: IconMountain,
   },
   {

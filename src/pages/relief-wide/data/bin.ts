@@ -1,4 +1,4 @@
-/** 標高グリッドの地理情報。`relief/terrain.ts` の TerrainMeta と構造互換。 */
+/** 標高グリッドの地理情報。`lib/terrain.ts` の TerrainMeta と構造互換。 */
 export interface TerrainMeta {
 	lon0: number;
 	lon1: number;

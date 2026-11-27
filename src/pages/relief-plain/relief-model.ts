@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import { Viewer } from './viewer';
-import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../relief/terrain';
+import { generateTerrain, metersPerUnit, sampleUV, type TerrainMeta } from '../../lib/terrain';
 
 export type Quality = 128 | 256 | 512;
 

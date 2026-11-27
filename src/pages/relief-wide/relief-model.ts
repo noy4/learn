@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import { metersPerUnit, sampleUV } from '../relief/terrain';
+import { metersPerUnit, sampleUV } from '../../lib/terrain';
 import { loadTerrainData, type TerrainFileMeta } from './data/bin';
 import { Viewer } from './viewer';
 
