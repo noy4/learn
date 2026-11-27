@@ -16,6 +16,8 @@ const COLOR = '#6f8fa0';
 export class ReliefModel {
 	readonly exaggeration = signal(40);
 	readonly quality = signal<Quality>(256);
+	/** 単セルノイズを抑える 3×3 ボックスブラー。 */
+	readonly smooth = signal(false);
 	readonly status = signal<Status>('idle');
 	readonly error = signal<string | null>(null);
 	/** タイル取得の進捗 0..1 */
@@ -30,7 +32,8 @@ export class ReliefModel {
 	};
 
 	#terrain = signal<{ meta: TerrainFileMeta; heights: Int16Array } | null>(null);
-	#built: { quality: Quality; exaggeration: number; heights: Int16Array } | null = null;
+	#built: { quality: Quality; exaggeration: number; smooth: boolean; heights: Int16Array } | null =
+		null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
@@ -42,6 +45,10 @@ export class ReliefModel {
 
 	setQuality(value: Quality): void {
 		this.quality.value = value;
+	}
+
+	toggleSmooth(): void {
+		this.smooth.value = !this.smooth.value;
 	}
 
 	resetCamera(): void {
@@ -75,6 +82,7 @@ export class ReliefModel {
 			const canvas = this.canvas.value;
 			const exaggeration = this.exaggeration.value;
 			const quality = this.quality.value;
+			const smooth = this.smooth.value;
 			const terrain = this.#terrain.value;
 
 			if (canvas !== this.#canvasEl) {
@@ -87,7 +95,7 @@ export class ReliefModel {
 					});
 				}
 			}
-			this.#apply(terrain, quality, exaggeration);
+			this.#apply(terrain, quality, smooth, exaggeration);
 		});
 
 		this.load();
@@ -102,16 +110,18 @@ export class ReliefModel {
 	#apply(
 		terrain: { meta: TerrainFileMeta; heights: Int16Array } | null,
 		quality: Quality,
+		smooth: boolean,
 		exaggeration: number,
 	): void {
 		const stale =
 			!this.#mesh ||
 			this.#built?.quality !== quality ||
 			this.#built.exaggeration !== exaggeration ||
+			this.#built.smooth !== smooth ||
 			this.#built.heights !== terrain?.heights;
 
 		if (terrain && this.#viewer && stale) {
-			this.#buildMesh(terrain.meta, terrain.heights, quality, exaggeration);
+			this.#buildMesh(terrain.meta, terrain.heights, quality, smooth, exaggeration);
 		}
 		this.#viewer?.requestRender();
 	}
@@ -120,12 +130,13 @@ export class ReliefModel {
 		meta: TerrainFileMeta,
 		heights: Int16Array,
 		quality: Quality,
+		smooth: boolean,
 		exaggeration: number,
 	): void {
 		const viewer = this.#viewer;
 		if (!viewer) return;
 
-		const geometry = buildGeometry(meta, heights, quality, exaggeration);
+		const geometry = buildGeometry(meta, heights, quality, smooth, exaggeration);
 
 		if (this.#mesh) {
 			this.#mesh.geometry.dispose();
@@ -142,7 +153,7 @@ export class ReliefModel {
 			viewer.scene.add(mesh);
 		}
 
-		this.#built = { quality, exaggeration, heights };
+		this.#built = { quality, exaggeration, smooth, heights };
 	}
 
 	#detach(): void {
@@ -164,6 +175,7 @@ function buildGeometry(
 	meta: TerrainFileMeta,
 	heights: Int16Array,
 	quality: Quality,
+	smooth: boolean,
 	exaggeration: number,
 ): THREE.BufferGeometry {
 	const n = quality + 1;
@@ -174,15 +186,24 @@ function buildGeometry(
 	const aspect = (lonSpan * Math.cos(midLat)) / latSpan;
 
 	const positions = new Float32Array(n * n * 3);
+	const elev = new Float32Array(n * n);
+
+	for (let j = 0; j < n; j++) {
+		const v = j / quality;
+		for (let i = 0; i < n; i++) {
+			elev[j * n + i] = sampleUV(heights, meta, i / quality, v);
+		}
+	}
+
+	if (smooth) medianBlur3(elev, n);
 
 	for (let j = 0; j < n; j++) {
 		const v = j / quality;
 		for (let i = 0; i < n; i++) {
 			const u = i / quality;
 			const k = j * n + i;
-			const h = sampleUV(heights, meta, u, v);
 			positions[k * 3] = (u - 0.5) * aspect * 2;
-			positions[k * 3 + 1] = (Math.max(h, 0) / units) * exaggeration;
+			positions[k * 3 + 1] = (Math.max(elev[k], 0) / units) * exaggeration;
 			positions[k * 3 + 2] = (v - 0.5) * 2;
 		}
 	}
@@ -210,4 +231,48 @@ function buildGeometry(
 	geometry.computeVertexNormals();
 	geometry.computeBoundingSphere();
 	return geometry;
+}
+
+/**
+ * 3×3 メディアン（端はクランプ）。孤立した単セルノイズを完全に落とし、
+ * 尾根の高さはほぼ保つ。
+ */
+function medianBlur3(values: Float32Array, n: number): void {
+	const out = new Float32Array(values.length);
+	const window = new Float32Array(9);
+
+	for (let y = 0; y < n; y++) {
+		const yu = y > 0 ? y - 1 : 0;
+		const yd = y < n - 1 ? y + 1 : n - 1;
+		for (let x = 0; x < n; x++) {
+			const xl = x > 0 ? x - 1 : 0;
+			const xr = x < n - 1 ? x + 1 : n - 1;
+
+			let k = 0;
+			for (let yy = yu; yy <= yd; yy++) {
+				const row = yy * n;
+				window[k++] = values[row + xl];
+				window[k++] = values[row + x];
+				window[k++] = values[row + xr];
+			}
+
+			out[y * n + x] = median9(window);
+		}
+	}
+
+	values.set(out);
+}
+
+/** 9要素を挿入ソートして中央値（index 4）を返す。 */
+function median9(v: Float32Array): number {
+	for (let i = 1; i < 9; i++) {
+		const value = v[i];
+		let j = i - 1;
+		while (j >= 0 && v[j] > value) {
+			v[j + 1] = v[j];
+			j -= 1;
+		}
+		v[j + 1] = value;
+	}
+	return v[4];
 }

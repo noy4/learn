@@ -22,7 +22,7 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 			</Row>
 			<RangeSlider
 				min={1}
-				max={50}
+				max={200}
 				step={1}
 				value={exaggeration}
 				onChange={(event) => model.setExaggeration(Number(event.currentTarget.value))}
@@ -43,6 +43,13 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 						{value}
 					</PanelButton>
 				))}
+			</div>
+
+			<div className="mt-3.5 flex items-center justify-between gap-2.5 border-t border-border pt-3">
+				<SectionTitle>表示</SectionTitle>
+				<PanelButton active={model.smooth.value} onClick={() => model.toggleSmooth()}>
+					平滑化
+				</PanelButton>
 			</div>
 		</PanelRoot>
 	);
