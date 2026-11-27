@@ -1,6 +1,6 @@
 import { useModel } from '../../lib/use-model';
-import { Hud } from './Hud';
-import { ReliefControlPanel } from './ReliefControlPanel';
+import { Hud } from './components/Hud';
+import { ReliefControlPanel } from './components/ReliefControlPanel';
 import { ReliefModel } from './relief-model';
 
 export default function ReliefRealScene() {

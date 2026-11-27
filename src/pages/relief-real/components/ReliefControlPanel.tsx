@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
-import type { ReliefModel } from './relief-model';
+import type { ReliefModel } from '../relief-model';
 import { PanelRoot, RangeSlider, Row, SectionTitle } from './ControlPanel';
 
 const QUALITIES = [128, 256, 512] as const;

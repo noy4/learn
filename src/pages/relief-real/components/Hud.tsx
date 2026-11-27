@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ReliefModel } from './relief-model';
+import type { ReliefModel } from '../relief-model';
 
 export function Hud({ model }: { model: ReliefModel }) {
 	const quality = model.quality.value;
