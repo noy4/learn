@@ -1,1 +1,79 @@
 @import "tailwindcss";
+
+:root {
+  /* effects */
+  --z-hud: 5;
+  --z-tabs: 6;
+  --z-overlay: 9;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --blur-bg: 10px;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --text-xs: 10.5px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 11.5px;
+  --text-sm--line-height: 1.5;
+  --text-md: 13px;
+  --text-md--line-height: 1.5;
+  --text-lg: 20px;
+  --text-lg--line-height: 1.35;
+
+  --color-accent: #fcd535;
+  --color-on-accent: #181a20;
+}
+
+/* color: dark (default) */
+@theme {
+  --color-bg: #0b0e11;
+  --color-bg-2: #1e2329;
+  --color-bg-3: #2b3139;
+  --color-text: #eaecef;
+  --color-text-strong: #ffffff;
+  --color-muted: #929aa5;
+  --color-border: #2b3139;
+}
+
+@theme inline {
+  --color-bg-2-glass: color-mix(in srgb, var(--color-bg-2) 90%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg: #ffffff;
+    --color-bg-2: #fafafa;
+    --color-bg-3: #f5f5f5;
+    --color-text: #181a20;
+    --color-text-strong: #0b0e11;
+    --color-muted: #5e6673;
+    --color-border: #eaecef;
+    color-scheme: light;
+  }
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body {
+  min-height: 100dvh;
+}
+
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-border);
+  }
+}
