@@ -23,12 +23,14 @@ const CACHE_DIR = new URL('../.cache/', import.meta.url);
 const SOURCES = [
 	{
 		id: 'gsi',
+		attribution: '国土地理院 標高タイル dem_png（陸）',
 		cache: new URL('gsi-dem/', CACHE_DIR),
 		url: (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`,
 		decode: decodeGsi,
 	},
 	{
 		id: 'terrarium',
+		attribution: 'Terrarium / ETOPO1・GEBCO（海）',
 		cache: new URL('terrarium/', CACHE_DIR),
 		url: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
 		decode: decodeTerrarium,
@@ -261,6 +263,9 @@ async function main() {
 			min,
 			max,
 			landRatio: Number((above / cells).toFixed(4)),
+			attribution: SOURCES.filter((source) => out.sources.includes(source.id))
+				.map((source) => source.attribution)
+				.join(' / '),
 		});
 
 		console.log(`  ${out.src}: ${(bin.length / 1024 / 1024).toFixed(1)} MiB, min ${min}, max ${max}`);

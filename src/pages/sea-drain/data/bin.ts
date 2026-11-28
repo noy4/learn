@@ -6,6 +6,7 @@ export interface TerrainVariant {
 	label: string;
 	/** terrain.json からの相対パス。 */
 	src: string;
+	attribution?: string;
 	min: number;
 	max: number;
 	landRatio: number;

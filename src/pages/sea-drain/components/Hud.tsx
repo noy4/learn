@@ -10,7 +10,6 @@ export function Hud({ model }: { model: AppModel }) {
 			<HudTitle />
 			{meta ? (
 				<>
-					<div>{variant?.label ?? '標高データ'}{meta.zoom ? ` (z${meta.zoom})` : ''}</div>
 					<div>
 						{meta.lon0}–{meta.lon1}°E / {meta.lat0}–{meta.lat1}°N
 					</div>
