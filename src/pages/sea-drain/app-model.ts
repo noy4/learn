@@ -22,9 +22,9 @@ const COLOR = '#6f8fa0';
  */
 export class AppModel {
 	readonly exaggeration = signal(20);
-	readonly quality = signal<Quality>(256);
+	readonly quality = signal<Quality>(512);
 	/** 単セルノイズを抑える 3×3 メディアン。 */
-	readonly smooth = signal(false);
+	readonly smooth = signal(true);
 
 	readonly status = signal<Status>('idle');
 	readonly error = signal<string | null>(null);
@@ -32,12 +32,12 @@ export class AppModel {
 	readonly progress = signal(0);
 
 	/** 選択中のデータセット id。 */
-	readonly source = signal('');
+	readonly source = signal('terrarium');
 	readonly variants = signal<TerrainVariant[]>([]);
 	readonly meta = signal<TerrainFileMeta | null>(null);
 
 	/** 選択中のテクスチャ id。'' は単色。 */
-	readonly imagery = signal('');
+	readonly imagery = signal('esri-imagery');
 	readonly imageryVariants = signal<ImageryVariant[]>([]);
 	readonly imageryStatus = signal<Status>('idle');
 
@@ -112,14 +112,15 @@ export class AppModel {
 			});
 			if (token !== this.#token) return;
 
-			this.#terrain.value = { meta, heights: data.heights };
 			this.meta.value = meta;
 
+			// #terrain を立てると effect が #applyTexture まで走るため、先に variants を用意する。
 			const textures = readImageryVariants(meta);
 			this.imageryVariants.value = textures;
 			if (this.imagery.peek() && !textures.some((t) => t.id === this.imagery.peek())) {
 				this.imagery.value = '';
 			}
+			this.#terrain.value = { meta, heights: data.heights };
 			this.status.value = 'ready';
 		} catch (err) {
 			if (token !== this.#token) return;
@@ -212,10 +213,10 @@ export class AppModel {
 	/** imagery signal に合わせてマテリアルの map を差し替える。 */
 	#applyTexture(): void {
 		const id = this.imagery.value;
-		const token = ++this.#textureToken;
-		this.#textureId = id;
 
 		if (id === '') {
+			this.#textureId = id;
+			this.#textureToken += 1;
 			this.#setTexture(null);
 			this.imageryStatus.value = 'idle';
 			return;
@@ -223,10 +224,18 @@ export class AppModel {
 
 		const variant = this.imageryVariants.peek().find((t) => t.id === id);
 		if (!variant) {
+			// terrain ロード前は variants が空。#textureId を確定させずに置き、
+			// ロード完了で #terrain が立ったときの #apply に再試行させる。
+			if (this.imageryVariants.peek().length === 0) return;
+			this.#textureId = id;
+			this.#textureToken += 1;
 			this.#setTexture(null);
 			this.imageryStatus.value = 'error';
 			return;
 		}
+
+		const token = ++this.#textureToken;
+		this.#textureId = id;
 
 		const cached = this.#textureCache.get(id);
 		if (cached) {
