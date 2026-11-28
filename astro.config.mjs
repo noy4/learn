@@ -14,7 +14,6 @@ export default defineConfig({
       reactSignals(),
       // unplugin-icons
       Icons({ compiler: 'jsx', jsx: 'react' }),
-      Icons({ compiler: 'astro' }),
     ],
   },
 });

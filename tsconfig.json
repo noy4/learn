@@ -11,6 +11,6 @@
     "jsx": "react-jsx",
     "jsxImportSource": "react",
     // https://unplugin.unjs.io/showcase/unplugin-icons.html#frameworks
-    "types": ["unplugin-icons/types/astro"]
+    "types": ["unplugin-icons/types/react"]
   }
 }

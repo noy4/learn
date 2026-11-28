@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from 'cn';
+import IconImage from '~icons/lucide/image';
+import IconMountain from '~icons/lucide/mountain';
 import type { ReliefModel } from '../relief-model';
 import { SectionTitle } from './ControlPanel';
 
@@ -9,8 +11,7 @@ export function SourcePanel({ model }: { model: ReliefModel }) {
 			? '読み込み中…'
 			: model.imageryStatus.value === 'error'
 				? '失敗'
-				: (model.imageryVariants.value.find((v) => v.id === model.imagery.value)?.label ??
-					'単色');
+				: null;
 
 	return (
 		<SourceRoot>
@@ -19,8 +20,10 @@ export function SourcePanel({ model }: { model: ReliefModel }) {
 			</div>
 
 			<div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
-				<span>地形</span>
-				<span>{model.variants.value.find((v) => v.id === model.source.value)?.label ?? '—'}</span>
+				<span className="flex items-center gap-1.5">
+					<IconMountain className="size-3.5" />
+					地形
+				</span>
 			</div>
 			<div className="mt-2 flex flex-wrap gap-1.5">
 				{model.variants.value.map((variant) => (
@@ -38,8 +41,11 @@ export function SourcePanel({ model }: { model: ReliefModel }) {
 			{model.imageryVariants.value.length > 0 && (
 				<>
 					<div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
-						<span>画像</span>
-						<span>{imageryNote}</span>
+						<span className="flex items-center gap-1.5">
+							<IconImage className="size-3.5" />
+							画像
+						</span>
+						{imageryNote && <span>{imageryNote}</span>}
 					</div>
 					<div className="mt-2 flex flex-wrap gap-1.5">
 						<SourceButton active={model.imagery.value === ''} onClick={() => model.setImagery('')}>
