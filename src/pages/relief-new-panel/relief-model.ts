@@ -62,7 +62,7 @@ export class ReliefModel {
 	#textureCache = new Map<string, THREE.Texture>();
 
 	setExaggeration(value: number): void {
-		this.exaggeration.value = Math.max(1, Math.min(300, Math.round(value)));
+		this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)));
 	}
 
 	setQuality(value: Quality): void {

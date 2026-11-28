@@ -188,6 +188,7 @@ async function main() {
 		id: source.id,
 		label: source.label,
 		src: outFile,
+		zoom: ZOOM,
 		projection: 'equirectangular', // 等間隔緯度経度（UV 直結）
 		attribution: source.attribution,
 	});

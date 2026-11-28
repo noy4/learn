@@ -49,13 +49,14 @@ export function SourcePanel({ model }: { model: ReliefModel }) {
 					</div>
 					<div className="mt-2 flex flex-wrap gap-1.5">
 						<SourceButton active={model.imagery.value === ''} onClick={() => model.setImagery('')}>
-							単色
+							なし
 						</SourceButton>
 						{model.imageryVariants.value.map((variant) => (
 							<SourceButton
 								key={variant.id}
 								active={variant.id === model.imagery.value}
 								onClick={() => model.setImagery(variant.id)}
+								title={variant.zoom ? `${variant.label} (z${variant.zoom})` : variant.label}
 							>
 								{variant.label}
 							</SourceButton>

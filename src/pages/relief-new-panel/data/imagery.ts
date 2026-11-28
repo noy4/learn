@@ -7,6 +7,8 @@ export interface ImageryVariant {
 	label: string;
 	/** terrain.json からの相対パス。 */
 	src: string;
+	/** 元タイルのズームレベル。 */
+	zoom?: number;
 	attribution?: string;
 }
 

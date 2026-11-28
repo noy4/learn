@@ -22,7 +22,7 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 			</Row>
 			<RangeSlider
 				min={1}
-				max={200}
+				max={100}
 				step={1}
 				value={exaggeration}
 				onChange={(event) => model.setExaggeration(Number(event.currentTarget.value))}
@@ -31,7 +31,6 @@ export function ReliefControlPanel({ model }: { model: ReliefModel }) {
 
 			<Row sub>
 				<span>品質</span>
-				<span>{quality} grid</span>
 			</Row>
 			<div className="mt-2 flex flex-wrap gap-1.5">
 				{QUALITIES.map((value) => (
