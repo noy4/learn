@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import IconImage from '~icons/lucide/image';
 import IconMountain from '~icons/lucide/mountain';
 import type { ReliefModel } from '../relief-model';
-import { SectionTitle } from './ControlPanel';
+import { SectionTitle } from './Controls';
 
 export function SourcePanel({ model }: { model: ReliefModel }) {
 	const imageryNote =

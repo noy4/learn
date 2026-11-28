@@ -1,7 +1,7 @@
 import { useModel } from '../../lib/use-model';
 import { Hud } from './components/Hud';
 import { LoadingOverlay } from './components/LoadingOverlay';
-import { ReliefControlPanel } from './components/ReliefControlPanel';
+import { ControlPanel } from './components/ControlPanel';
 import { SourcePanel } from './components/SourcePanel';
 import { ReliefModel } from './relief-model';
 
@@ -16,7 +16,7 @@ export default function ReliefWideScene() {
 				aria-label="実標高データの地形ビュー"
 			/>
 			<Hud model={model} />
-			<ReliefControlPanel model={model} />
+			<ControlPanel model={model} />
 			<SourcePanel model={model} />
 			<LoadingOverlay model={model} />
 		</div>
