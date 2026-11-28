@@ -2,6 +2,7 @@ import { useModel } from '../../lib/use-model';
 import { Hud } from './components/Hud';
 import { LoadingOverlay } from './components/LoadingOverlay';
 import { ReliefControlPanel } from './components/ReliefControlPanel';
+import { SourcePanel } from './components/SourcePanel';
 import { ReliefModel } from './relief-model';
 
 export default function ReliefWideScene() {
@@ -16,6 +17,7 @@ export default function ReliefWideScene() {
 			/>
 			<Hud model={model} />
 			<ReliefControlPanel model={model} />
+			<SourcePanel model={model} />
 			<LoadingOverlay model={model} />
 		</div>
 	);
