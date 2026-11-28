@@ -1,22 +1,15 @@
-import { cn } from 'cn';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { AppModel } from '../app-model';
-import { RangeSlider, SectionTitle } from './Controls';
-
-const QUALITIES = [128, 256, 512] as const;
+import { RangeSlider } from './Controls';
 
 export function ControlPanel({ model }: { model: AppModel }) {
 	const exaggeration = model.exaggeration.value;
-	const quality = model.quality.value;
+	const imageryOn = model.imagery.value !== '';
+	const hasImagery = model.imageryVariants.value.length > 0;
 
 	return (
 		<PanelRoot>
 			<Row>
-				<SectionTitle>Relief</SectionTitle>
-				<span className="text-sm text-muted">標高そのまま</span>
-			</Row>
-
-			<Row sub>
 				<span>高さ誇張</span>
 				<span>{exaggeration}×</span>
 			</Row>
@@ -28,28 +21,22 @@ export function ControlPanel({ model }: { model: AppModel }) {
 				onChange={(event) => model.setExaggeration(Number(event.currentTarget.value))}
 				aria-label="高さ誇張"
 			/>
-
-			<Row sub>
-				<span>品質</span>
-			</Row>
-			<div className="mt-2 flex flex-wrap gap-1.5">
-				{QUALITIES.map((value) => (
-					<PanelButton
-						key={value}
-						active={value === quality}
-						onClick={() => model.setQuality(value)}
+			{hasImagery && (
+				<div className="mt-2.5 flex justify-end">
+					<button
+						type="button"
+						aria-pressed={imageryOn}
+						onClick={() => model.toggleImagery()}
+						className={
+							imageryOn
+								? 'cursor-pointer rounded-sm border border-accent bg-accent px-2 py-1 text-sm text-on-accent'
+								: 'cursor-pointer rounded-sm border bg-transparent px-2 py-1 text-sm text-text hover:border-accent hover:text-accent'
+						}
 					>
-						{value}
-					</PanelButton>
-				))}
-			</div>
-
-			<div className="mt-3.5 flex items-center justify-between gap-2.5 border-t border-border pt-3">
-				<SectionTitle>表示</SectionTitle>
-				<PanelButton active={model.smooth.value} onClick={() => model.toggleSmooth()}>
-					平滑化
-				</PanelButton>
-			</div>
+						写真表示
+					</button>
+				</div>
+			)}
 		</PanelRoot>
 	);
 }
@@ -64,38 +51,8 @@ function PanelRoot({ children }: { children: ReactNode }) {
 	);
 }
 
-function Row({ sub = false, children }: { sub?: boolean; children: ReactNode }) {
+function Row({ children }: { children: ReactNode }) {
 	return (
-		<div
-			className={
-				sub
-					? 'mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted'
-					: 'flex items-center justify-between gap-2.5'
-			}
-		>
-			{children}
-		</div>
-	);
-}
-
-function PanelButton({
-	active = false,
-	className,
-	...props
-}: ComponentProps<'button'> & { active?: boolean }) {
-	const tone = active
-		? 'border-accent bg-accent text-on-accent'
-		: 'bg-transparent text-text enabled:hover:border-accent enabled:hover:text-accent';
-
-	return (
-		<button
-			{...props}
-			type="button"
-			className={cn(
-				'cursor-pointer rounded-sm border px-2 py-1 text-sm tabular-nums disabled:cursor-default disabled:opacity-45',
-				tone,
-				className,
-			)}
-		/>
+		<div className="flex items-center justify-between gap-2.5 text-sm text-muted">{children}</div>
 	);
 }

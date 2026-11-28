@@ -60,6 +60,7 @@ export class AppModel {
 	#textureId = '';
 	#textureToken = 0;
 	#textureCache = new Map<string, THREE.Texture>();
+	#lastImagery = 'esri-imagery';
 
 	setExaggeration(value: number): void {
 		this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)));
@@ -83,8 +84,20 @@ export class AppModel {
 	/** テクスチャを切り替える（'' で単色に戻す）。 */
 	setImagery(id: string): void {
 		if (id === this.imagery.value) return;
+		if (id) this.#lastImagery = id;
 		this.imagery.value = id;
 		this.#applyTexture();
+	}
+
+	toggleImagery(): void {
+		if (this.imagery.peek()) {
+			this.setImagery('');
+			return;
+		}
+
+		const variants = this.imageryVariants.peek();
+		const variant = variants.find((item) => item.id === this.#lastImagery) ?? variants[0];
+		if (variant) this.setImagery(variant.id);
 	}
 
 	resetCamera(): void {
