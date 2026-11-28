@@ -3,9 +3,7 @@ import type { AppModel } from '../app-model';
 
 export function Hud({ model }: { model: AppModel }) {
 	const meta = model.meta.value;
-	const quality = model.quality.value;
 	const variant = meta?.variants.find((v) => v.id === model.source.value);
-	const vertices = ((quality + 1) ** 2).toLocaleString('ja-JP');
 
 	return (
 		<HudRoot>
@@ -21,12 +19,7 @@ export function Hud({ model }: { model: AppModel }) {
 						{' / '}
 						最低 <b className="font-semibold text-text">{(variant?.min ?? 0).toLocaleString('ja-JP')} m</b>
 					</div>
-					<div>
-						{meta.W}² grid / 陸 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%
-					</div>
-					<div>
-						頂点 <b className="font-semibold text-text">{vertices}</b>（{quality} grid）
-					</div>
+					<div>陸地率 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%</div>
 				</>
 			) : (
 				<div>標高データを読み込み中…</div>
@@ -46,5 +39,5 @@ function HudRoot({ children }: { children: ReactNode }) {
 }
 
 function HudTitle() {
-	return <div className="font-bold text-text-strong">Relief (Japan)</div>;
+	return <div className="font-bold text-text-strong">日本の地形</div>;
 }
