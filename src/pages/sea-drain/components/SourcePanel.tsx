@@ -19,13 +19,13 @@ export function SourcePanel({ model }: { model: AppModel }) {
         <SectionTitle>Source</SectionTitle>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
+      <div className="mt-2.5 flex items-center justify-between gap-2.5 border-b pb-1.5 text-sm text-muted">
         <span className="flex items-center gap-1.5">
           <IconMountain className="size-3.5" />
           地形
         </span>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
         {model.terrain.sources.value.map((source) => (
           <SourceButton
             key={source.id}
@@ -40,14 +40,14 @@ export function SourcePanel({ model }: { model: AppModel }) {
 
       {model.imagery.sources.value.length > 0 && (
         <>
-          <div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
+          <div className="mt-2.5 flex items-center justify-between gap-2.5 border-b pb-1.5 text-sm text-muted">
             <span className="flex items-center gap-1.5">
               <IconImage className="size-3.5" />
               画像
             </span>
             {imageryNote && <span>{imageryNote}</span>}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
             <SourceButton
               active={model.imagery.selectedId.value === ''}
               onClick={() => model.imagery.select('')}
