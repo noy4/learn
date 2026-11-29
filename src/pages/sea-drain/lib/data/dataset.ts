@@ -1,9 +1,10 @@
 import type { TerrainVariant } from './bin';
+import type { ImagerySourceEntry } from './imagery';
 
 export type Dataset = {
 	bounds: { lon0: number; lon1: number; lat0: number; lat1: number };
 	elevation: { width: number; height: number; format: 'int16-le'; row0: 'north'; items: TerrainVariant[] };
-	imagery?: unknown;
+	imagery?: ImagerySourceEntry[];
 };
 
 export async function loadDataset(url = '/data/dataset.json'): Promise<Dataset> {
@@ -12,7 +13,7 @@ export async function loadDataset(url = '/data/dataset.json'): Promise<Dataset> 
 	const data = (await res.json()) as {
 		bounds: { lon0: number; lon1: number; lat0: number; lat1: number };
 		elevation: { width: number; height: number; format: string; row0: string; items: TerrainVariant[] };
-		imagery?: unknown;
+		imagery?: ImagerySourceEntry[];
 	};
 
 	if (data.elevation?.format !== 'int16-le' || data.elevation?.row0 !== 'north') {

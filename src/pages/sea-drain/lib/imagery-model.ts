@@ -9,7 +9,7 @@ export class ImageryModel {
 	readonly status = signal<ImageryStatus>('idle');
 	#lastSelectedId = '';
 
-	setSources(sources: ImagerySourceEntry[]): void {
+	setSources(sources: ImagerySourceEntry[] = []): void {
 		const selectedId = this.selectedId.value;
 		if (selectedId && !sources.some((source) => source.id === selectedId)) {
 			this.selectedId.value = '';
