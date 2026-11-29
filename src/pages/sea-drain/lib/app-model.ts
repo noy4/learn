@@ -9,6 +9,11 @@ import { TerrainPlugin } from './terrain-plugin'
 import { Viewer } from './viewer'
 import { WaterSurfacePlugin } from './water-surface-plugin'
 
+const INITIAL_VIEW = {
+  position: [1.4, 2.2, 3.2],
+  target: [0, 0, 0],
+} as const
+
 /**
  * ビルド済みの広域標高グリッドを読み込んで表示するビュー。
  * データセット（GSI / Terrarium / 合成）を切り替えられる。
@@ -85,9 +90,7 @@ export class AppModel {
         this.#detach()
         if (canvas) {
           this.#canvasEl = canvas
-          this.#viewer = new Viewer(canvas, {
-            view: { position: [1.4, 2.2, 3.2], target: [0, 0, 0] },
-          })
+          this.#viewer = new Viewer(canvas, { view: INITIAL_VIEW })
         }
       }
       if (this.#viewer && dataset && heights) {
