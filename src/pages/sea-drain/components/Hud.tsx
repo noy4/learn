@@ -3,7 +3,7 @@ import type { AppModel } from '../lib/app-model';
 
 export function Hud({ model }: { model: AppModel }) {
 	const dataset = model.dataset.dataset.value;
-	const source = dataset?.elevation.items.find((item) => item.id === model.terrain.selectedId.value);
+	const source = model.terrain.selected.value;
 
 	return (
 		<HudRoot>

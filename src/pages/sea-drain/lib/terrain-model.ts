@@ -1,5 +1,5 @@
-import { signal } from '@preact/signals-react';
-import { loadElevationSource } from './data/elevation';
+import { batch, computed, signal } from '@preact/signals-react';
+import { loadElevationSource, type ElevationSourceEntry } from './data/elevation';
 import type { Dataset } from './data/dataset';
 import type { Quality } from './terrain-geometry';
 
@@ -11,6 +11,11 @@ export class TerrainModel {
 	readonly smooth = signal(true);
 
 	readonly selectedId = signal('');
+	readonly sources = signal<ElevationSourceEntry[]>([]);
+	readonly selected = computed(() => {
+		const id = this.selectedId.value;
+		return id ? this.sources.value.find((source) => source.id === id) : undefined;
+	});
 	readonly heights = signal<Int16Array | null>(null);
 	readonly status = signal<TerrainStatus>('idle');
 	readonly error = signal<string | null>(null);
@@ -34,6 +39,15 @@ export class TerrainModel {
 		this.selectedId.value = id;
 	}
 
+	setSources(sources: ElevationSourceEntry[]): void {
+		batch(() => {
+			this.sources.value = sources;
+			if (!sources.some((source) => source.id === this.selectedId.value)) {
+				this.selectedId.value = sources[0]?.id ?? '';
+			}
+		});
+	}
+
 	cancel(): void {
 		this.#token += 1;
 	}
@@ -45,10 +59,6 @@ export class TerrainModel {
 		this.progress.value = 0;
 
 		try {
-			if (!this.selectedId.value) {
-				this.selectedId.value = dataset.elevation.items[0].id;
-			}
-
 			const data = await loadElevationSource(dataset, this.selectedId.value, '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});

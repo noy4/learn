@@ -1,13 +1,12 @@
 import type { AppModel } from '../lib/app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
-	const dataset = model.dataset.dataset.value;
-	const terrainSource = dataset?.elevation.items.find((item) => item.id === model.terrain.selectedId.value);
-	const terrainAttribution = terrainSource?.attribution;
+	const terrainSource = model.terrain.selected.value;
 	const imagerySource = model.imagery.selected.value;
-	const attributions = [terrainAttribution, imagerySource?.attribution].filter(
-		(attribution): attribution is string => Boolean(attribution),
-	);
+	const attributions = [
+		terrainSource?.attribution,
+		imagerySource?.attribution,
+	].filter(Boolean);
 
 	if (attributions.length === 0) return null;
 

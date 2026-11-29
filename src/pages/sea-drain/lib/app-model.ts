@@ -70,6 +70,7 @@ export class AppModel {
 		const token = ++this.#loadToken;
 		const dataset = await this.dataset.load();
 		if (!dataset || token !== this.#loadToken) return;
+		this.terrain.setSources(dataset.elevation.items);
 		this.imagery.setSources(dataset.imagery);
 		await this.terrain.load(dataset);
 	}
