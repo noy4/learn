@@ -11,7 +11,6 @@ export class TerrainModel {
 	readonly smooth = signal(true);
 
 	readonly selectedId = signal('');
-	readonly manifest = signal<Dataset | null>(null);
 	readonly grid = signal<Int16Array | null>(null);
 	readonly status = signal<TerrainStatus>('idle');
 	readonly error = signal<string | null>(null);
@@ -39,21 +38,18 @@ export class TerrainModel {
 		this.#token += 1;
 	}
 
-	async load(manifest: Dataset): Promise<void> {
+	async load(dataset: Dataset): Promise<void> {
 		const token = ++this.#token;
 		this.status.value = 'loading';
 		this.error.value = null;
 		this.progress.value = 0;
 
 		try {
-			if (this.manifest.peek() !== manifest) this.grid.value = null;
-			this.manifest.value = manifest;
-
 			if (!this.selectedId.peek()) {
-				this.selectedId.value = manifest.elevation.items[0].id;
+				this.selectedId.value = dataset.elevation.items[0].id;
 			}
 
-			const data = await loadTerrainVariant(manifest, this.selectedId.peek(), '/data/', (ratio) => {
+			const data = await loadTerrainVariant(dataset, this.selectedId.peek(), '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});
 			if (token !== this.#token) return;
