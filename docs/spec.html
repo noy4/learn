@@ -4,628 +4,173 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="created_at" content="2026-11-28T02:00:00+09:00">
+<meta name="updated_at" content="2026-11-29T16:28:00+09:00">
 <title>Relief Viewer | Spec</title>
 <link rel="icon" href="https://api.iconify.design/mdi/image-filter-hdr.svg?color=%234465DB">
 <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0B0E14;
-    --surface: #151A23;
-    --surface-2: #21252F;
-    --border: #2C313F;
-    --border-strong: #383F50;
-    --text: #C3CDDC;
-    --text-strong: #F7F9FC;
-    --muted: #7E8A9E;
-    --primary: #4465DB;
-    --primary-soft: rgba(68, 101, 219, 0.15);
-    --accent: #F08A59;
-    --accent-soft: rgba(240, 138, 89, 0.15);
-    --mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #F8FAFC;
-      --surface: #FFFFFF;
-      --surface-2: #F1F5F9;
-      --border: #E2E8F0;
-      --border-strong: #CBD5E1;
-      --text: #334155;
-      --text-strong: #0F172A;
-      --muted: #64748B;
-      --primary: #2563EB;
-      --primary-soft: rgba(37, 99, 235, 0.1);
-      --accent: #EA580C;
-      --accent-soft: rgba(234, 88, 12, 0.1);
-      color-scheme: light;
-    }
-  }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
-    font-size: 15px;
-    line-height: 1.75;
-    padding: 0 16px;
-  }
-  .container { max-width: 760px; margin: 0 auto; padding: 48px 0 80px; }
-
-  /* Hero */
-  .hero { padding-bottom: 24px; border-bottom: 1px solid var(--border-strong); }
-  .badge-top {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 12px;
-    background: var(--primary-soft); color: var(--primary);
-    border: 1px solid var(--primary); border-radius: 999px;
-    font-size: 0.8rem; font-family: var(--mono); font-weight: 600;
-    margin-bottom: 14px;
-  }
-  h1 {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 1.9rem; font-weight: 700; color: var(--text-strong);
-    line-height: 1.3; letter-spacing: -0.02em; margin-bottom: 8px;
-  }
-  h1 iconify-icon { color: var(--primary); flex-shrink: 0; }
-  .tagline { color: var(--muted); font-size: 0.95rem; line-height: 1.6; font-family: var(--mono); }
-
-  /* Sections */
-  section { margin-top: 44px; }
-  h2 {
-    display: flex; align-items: center; gap: 10px;
-    font-size: 1.3rem; font-weight: 700; color: var(--text-strong);
-    letter-spacing: -0.01em; margin-bottom: 8px;
-  }
-  h2 iconify-icon { color: var(--primary); flex-shrink: 0; }
-  h3 {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 1rem; font-weight: 700; color: var(--text-strong);
-    margin: 22px 0 8px;
-  }
-  h3 iconify-icon { color: var(--accent); font-size: 18px; flex-shrink: 0; }
-  p { margin-bottom: 12px; }
-  .section-desc { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
-
-  /* Inline code & blocks */
-  code {
-    font-family: var(--mono); font-size: 0.82em; color: var(--text);
-    background: var(--surface-2); padding: 2px 6px; border-radius: 4px;
-  }
-  pre {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px 18px; overflow-x: auto;
-    font-family: var(--mono); font-size: 0.76rem; line-height: 1.7;
-    color: var(--text); margin: 14px 0;
-  }
-  pre .c { color: var(--muted); }
-
-  /* Tables */
-  .table-wrap { overflow-x: auto; margin: 14px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-  th {
-    text-align: left; padding: 8px 10px; color: var(--muted);
-    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em;
-    text-transform: uppercase; border-bottom: 1px solid var(--border-strong);
-    white-space: nowrap; background: var(--surface);
-  }
-  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; background: var(--surface); }
-  tr:last-child td { border-bottom: none; }
-  td code { white-space: nowrap; }
-
-  /* Callout */
-  .callout {
-    background: var(--primary-soft); border: 1px solid var(--primary); border-radius: 10px;
-    padding: 12px 16px; font-size: 0.84rem; margin: 16px 0; line-height: 1.65;
-  }
-  .callout iconify-icon { font-size: 18px; margin-right: 6px; vertical-align: -3px; color: var(--primary); }
-
-  /* Grid & Cards */
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
-  @media (max-width: 680px) { .grid-3 { grid-template-columns: 1fr; } }
-  @media (max-width: 620px) { .grid-2 { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 12px; padding: 16px;
-  }
-  .card .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .card .card-head iconify-icon { font-size: 22px; color: var(--primary); flex-shrink: 0; }
-  .card h4 { font-size: 0.95rem; color: var(--text-strong); font-weight: 600; margin: 0; }
-  .card p { font-size: 0.82rem; color: var(--muted); line-height: 1.65; margin: 0; }
-  .card p + p { margin-top: 6px; }
-  .card ul { margin: 0; padding-left: 16px; }
-  .card li { font-size: 0.82rem; color: var(--muted); line-height: 1.65; }
-  .card .meta { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); margin-top: 8px; }
-  .card-accent { border-color: var(--accent); background: var(--accent-soft); }
-  .card-accent .card-head iconify-icon { color: var(--accent); }
-  .card-todo { border-style: dashed; }
-
-  /* Flow */
-  .flow { display: flex; align-items: stretch; gap: 8px; margin: 16px 0; flex-wrap: wrap; }
-  .flow .card { flex: 1 1 150px; min-width: 150px; }
-  .flow .arrow { display: grid; place-items: center; color: var(--muted); font-size: 18px; }
-  @media (max-width: 620px) { .flow .arrow { display: none; } .flow .card { flex: 1 1 100%; } }
-
-  /* Footer */
-  footer {
-    margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border-strong);
-    color: var(--muted); font-size: 0.8rem;
-  }
-  .f-title { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; margin-bottom: 8px; }
-  .f-title iconify-icon { color: var(--primary); }
-  .colophon { margin-top: 12px; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+  :root { --bg:#0B0E14; --surface:#151A23; --surface-2:#21252F; --border:#2C313F; --text:#C3CDDC; --strong:#F7F9FC; --muted:#7E8A9E; --primary:#4465DB; --primary-soft:rgba(68,101,219,.15); --accent:#F08A59; --mono:ui-monospace,SFMono-Regular,Consolas,monospace; color-scheme:dark; }
+  @media (prefers-color-scheme:light) { :root { --bg:#F8FAFC; --surface:#FFF; --surface-2:#F1F5F9; --border:#E2E8F0; --text:#334155; --strong:#0F172A; --muted:#64748B; --primary:#2563EB; --primary-soft:rgba(37,99,235,.1); --accent:#EA580C; color-scheme:light; } }
+  body { background:var(--bg); color:var(--text); font:15px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif; padding:0 16px; }
+  .container { max-width:840px; margin:auto; padding:48px 0 80px; }
+  .hero { padding-bottom:24px; border-bottom:1px solid var(--border); }
+  .badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border:1px solid var(--primary); border-radius:999px; color:var(--primary); background:var(--primary-soft); font:600 .8rem var(--mono); margin-bottom:14px; }
+  h1,h2,h3 { display:flex; align-items:center; gap:10px; color:var(--strong); line-height:1.3; }
+  h1 { font-size:1.9rem; margin-bottom:8px; } h2 { font-size:1.3rem; margin-bottom:8px; } h3 { font-size:1rem; margin:22px 0 8px; }
+  h1 iconify-icon,h2 iconify-icon { color:var(--primary); } h3 iconify-icon { color:var(--accent); }
+  .tagline,.desc { color:var(--muted); } section { margin-top:44px; } p { margin-bottom:12px; } .desc { font-size:.88rem; margin-bottom:16px; }
+  code { font: .82em var(--mono); background:var(--surface-2); padding:2px 6px; border-radius:4px; }
+  pre { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; overflow:auto; font: .76rem/1.7 var(--mono); margin:14px 0; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:16px 0; }
+  .grid-3 { grid-template-columns:repeat(3,1fr); }
+  @media(max-width:700px){ .grid,.grid-3 { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .card-accent { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,var(--surface)); }
+  .card h4 { color:var(--strong); font-size:.95rem; margin-bottom:6px; } .card p,.card li { color:var(--muted); font-size:.82rem; line-height:1.65; margin:0; } .card ul { padding-left:16px; }
+  .meta { font:.7rem var(--mono); color:var(--muted); margin-top:8px; }
+  .callout { background:var(--primary-soft); border:1px solid var(--primary); border-radius:10px; padding:12px 16px; font-size:.84rem; margin:16px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.82rem; } .table-wrap { overflow-x:auto; margin:14px 0; }
+  th,td { padding:9px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; background:var(--surface); }
+  th { color:var(--muted); font:.7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+  footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:.8rem; }
+  a { color:var(--primary); }
 </style>
 </head>
-<body>
-<div class="container">
+<body><div class="container">
+<header class="hero">
+  <div class="badge"><iconify-icon icon="mdi:file-document-edit-outline" noobserver></iconify-icon> SPECIFICATION</div>
+  <h1><iconify-icon icon="mdi:image-filter-hdr" width="30" noobserver></iconify-icon>Relief Viewer</h1>
+  <p class="tagline">日本周辺の陸地・海底地形を 3D で比較する実験プロジェクト。</p>
+</header>
 
-  <header class="hero">
-    <div class="badge-top">
-      <iconify-icon icon="mdi:file-document-edit-outline" noobserver></iconify-icon>
-      SPECIFICATION
-    </div>
-    <h1><iconify-icon icon="mdi:image-filter-hdr" width="30" noobserver></iconify-icon>Relief Viewer</h1>
-    <p class="tagline">GSI の標高で日本列島を 3D 表示する。Astro + React + signals + three.js の実験場。</p>
-  </header>
+<section>
+  <h2><iconify-icon icon="mdi:information-outline" width="24" noobserver></iconify-icon>概要</h2>
+  <p class="desc"><code>Learn</code> は実験と検証のためのプロジェクト集。Relief Viewer は複数の派生ページで、標高データ・画像ソース・UI構成を段階的に試す。</p>
+  <div class="grid">
+    <div class="card"><h4>日本周辺の広域地形</h4><p>127–147°E / 26–46°N の 4096×4096 int16 グリッド。row 0 は北。</p></div>
+    <div class="card"><h4>データソース切替</h4><p>GSI、Terrarium、両者を合成した標高セットを同一メッシュ上で選択。</p></div>
+    <div class="card"><h4>地表画像切替</h4><p>なし、Esri World Imagery、国土地理院の空中写真・色別標高図を選択。</p></div>
+    <div class="card"><h4>需要時描画</h4><p>React UIは signals を購読し、Three.js の描画・再構築はモデルへ閉じ込める。</p></div>
+  </div>
+</section>
 
-  <!-- 01 OVERVIEW -->
-  <section>
-    <h2><iconify-icon icon="mdi:information-outline" width="24" noobserver></iconify-icon>概要</h2>
-    <p class="section-desc">
-      標高グリッドを three.js のメッシュとして描く。シェーダーは使わず、標準マテリアルと頂点座標だけで起伏を見る。
-    </p>
+<section>
+  <h2><iconify-icon icon="mdi:view-dashboard-outline" width="24" noobserver></iconify-icon>現在のページ</h2>
+  <p class="desc">トップページは新着順。カードにはPlaywrightで生成した静的WebPプレビューを表示する。</p>
+  <div class="grid grid-3">
+    <div class="card card-accent"><h4>/sea-drain-base</h4><p><code>sea-drain</code> を複製したベース検証ページ。</p><div class="meta">src/pages/sea-drain-base</div></div>
+    <div class="card card-accent"><h4>/sea-drain</h4><p>現行データセット構成で海抜ドレインUIを検討するページ。</p><div class="meta">src/pages/sea-drain</div></div>
+    <div class="card"><h4>/relief-new-panel</h4><p><code>relief-lab</code> の新しいコントロールパネル検討。</p><div class="meta">src/pages/relief-new-panel</div></div>
+    <div class="card"><h4>/relief-lab</h4><p><code>relief-wide</code> に地表テクスチャ切替を加えた作業ページ。</p><div class="meta">src/pages/relief-lab</div></div>
+    <div class="card"><h4>/relief-wide</h4><p>ビルド済み標高で日本列島を表示する広域ビュー。</p><div class="meta">src/pages/relief-wide</div></div>
+    <div class="card"><h4>/relief-plain</h4><p>ダミー地形でThree.js表示を検証するページ。</p><div class="meta">src/pages/relief-plain</div></div>
+    <div class="card"><h4>/plane</h4><p>平面の回転・色・wireframeを操作する初期検証。</p><div class="meta">src/pages/plane</div></div>
+  </div>
+</section>
 
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:map-outline" noobserver></iconify-icon>
-          <h4>日本列島</h4>
-        </div>
-        <p>127–147°E / 26–46°N を 4096² の int16 グリッドに固定。九州から北海道まで一枚。</p>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:database-outline" noobserver></iconify-icon>
-          <h4>ビルド時合成</h4>
-        </div>
-        <p>実行時にタイル取得はしない。ビルドで 1 枚の <code>terrain.bin</code> に落とす。</p>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:cube-outline" noobserver></iconify-icon>
-          <h4>Three.js</h4>
-        </div>
-        <p><code>MeshStandardMaterial</code> + ライトのみ。高さは position バッファに焼き込む。</p>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:signal-variant" noobserver></iconify-icon>
-          <h4>Signals / useModel</h4>
-        </div>
-        <p><code>@preact/signals-react</code> の signal を effect で購読。需要時のみ 1 フレーム描画。</p>
-      </div>
-    </div>
-  </section>
+<section>
+  <h2><iconify-icon icon="mdi:layers-triple-outline" width="24" noobserver></iconify-icon>データセット</h2>
+  <p class="desc"><code>npm run build:dataset</code> が <code>public/data/dataset.json</code> と関連バイナリを生成する。出力物はGit管理外。</p>
+  <pre>public/data/
+└── dataset.json
+    ├── bounds                  # 127–147°E / 26–46°N
+    ├── elevation               # 4096², int16-le, north-first
+    │   ├── terrarium
+    │   ├── gsi
+    │   └── merged
+    └── imagery                 # WebP画像ソース一覧</pre>
+  <div class="grid">
+    <div class="card"><h4>GSI</h4><p>国土地理院標高タイル。陸地を優先する。</p></div>
+    <div class="card"><h4>Terrarium</h4><p>AWS Terrarium形式。GSI欠損部、特に海域を補完する。</p></div>
+    <div class="card"><h4>合成</h4><p>GSIを優先し、欠損セルをTerrariumで補完。</p></div>
+    <div class="card"><h4>画像</h4><p>Esri、GSI空中写真、GSI色別標高図を8192²へ再投影してWebP化。</p></div>
+  </div>
+  <div class="callout">GSIとTerrariumの高さ基準・欠損値・座標差はプラグイン側で正規化する。閲覧時はタイルを個別取得せず、ビルド済みデータだけを読む。</div>
+</section>
 
-  <!-- 02 PAGES -->
-  <section>
-    <h2><iconify-icon icon="mdi:view-dashboard-outline" width="24" noobserver></iconify-icon>現在のページ</h2>
-    <p class="section-desc">トップのカードは新着順（配列の先頭に追加）で並ぶ。</p>
+<section>
+  <h2><iconify-icon icon="mdi:hammer-wrench" width="24" noobserver></iconify-icon>生成パイプライン</h2>
+  <h3><iconify-icon icon="mdi:database-cog-outline" noobserver></iconify-icon>データセット</h3>
+  <pre>scripts/build-dataset.ts
+  ├── buildElevation()  # gsi / terrarium / merged を生成
+  ├── buildImagery()    # 画像タイルを合成・再投影
+  └── dataset.json     # メタデータとソース一覧</pre>
+  <p>設定は <code>scripts/dataset-config.ts</code>。zoom 9、標高4096²、画像8192²。タイルキャッシュは <code>.cache/</code>。</p>
+  <h3><iconify-icon icon="mdi:camera-outline" noobserver></iconify-icon>カードプレビュー</h3>
+  <pre>npm run build:previews
+npm run build:previews -- --force</pre>
+  <p><code>src/pages/*/index.astro</code> を自動検出し、Playwrightで1200×630の画面を撮影、SharpでWebP化して <code>public/previews/</code> に保存する。通常は既存画像をスキップし、全件再生成時だけ <code>--force</code> を使う。</p>
+</section>
 
-    <div class="grid-3">
-      <div class="card card-accent">
-        <div class="card-head">
-          <iconify-icon icon="mdi:flask-outline" noobserver></iconify-icon>
-          <h4>/relief-lab</h4>
-        </div>
-        <p>relief-wide のコピーに地表テクスチャを足した実験ページ。Esri 空中写真などを切替。</p>
-        <div class="meta">src/pages/relief-lab</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:image-filter-hdr" noobserver></iconify-icon>
-          <h4>/relief-wide</h4>
-        </div>
-        <p>GSI 標高で日本列島。主役のビュー。</p>
-        <div class="meta">src/pages/relief-wide</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:shape-outline" noobserver></iconify-icon>
-          <h4>/relief-plain</h4>
-        </div>
-        <p>ダミー標高（fbm / ridged ノイズ）。実データの比較用。</p>
-        <div class="meta">src/pages/relief-plain</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:vector-square" noobserver></iconify-icon>
-          <h4>/plane</h4>
-        </div>
-        <p>three.js の平面。最初の動作確認。</p>
-        <div class="meta">src/pages/plane</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 03 DATA -->
-  <section>
-    <h2><iconify-icon icon="mdi:layers-triple-outline" width="24" noobserver></iconify-icon>データ</h2>
-    <p class="section-desc">
-      陸は国土地理院の標高タイル。海底は未接続で、現状は 0m の平坦面。
-    </p>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:image-filter-hdr" noobserver></iconify-icon>
-          <h4>GSI 標高タイル</h4>
-        </div>
-        <ul>
-          <li><code>dem_png</code> / z9（約 150m）</li>
-          <li>標高 = <code>((R&lt;&lt;16 | G&lt;&lt;8 | B) 符号付き) × 0.01</code> m</li>
-          <li>欠損 = <code>(128,0,0)</code></li>
-        </ul>
-        <div class="meta">cyberjapandata.gsi.go.jp/xyz/dem_png</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:waves-arrow-up" noobserver></iconify-icon>
-          <h4>GMRT（予定）</h4>
-        </div>
-        <ul>
-          <li>海底を含む全球地形</li>
-          <li>GSI 欠損部（海）を補完</li>
-          <li>高さ基準の違いは要補正</li>
-        </ul>
-        <div class="meta">次の Phase で追加</div>
-      </div>
-    </div>
-
-    <h3><iconify-icon icon="mdi:image-multiple-outline" noobserver></iconify-icon>地表テクスチャ</h3>
-    <p class="section-desc">
-      標高と同じ bbox を<b>等間隔緯度・経度</b>に再投影して 4096² の WebP に焼く。UV をそのまま貼れる。<code>terrain.json</code> の <code>textures</code> に列挙し、パネルで切替。
-    </p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>id</th><th>内容</th><th>出典</th></tr></thead>
-        <tbody>
-          <tr><td><code>esri-imagery</code></td><td>衛星・航空写真（全球）</td><td>Esri World Imagery</td></tr>
-          <tr><td><code>gsi-ort</code></td><td>空中写真（正射補正済み）</td><td>国土地理院 <code>ort</code></td></tr>
-          <tr><td><code>gsi-relief</code></td><td>色別標高図</td><td>国土地理院 <code>relief</code></td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="callout">
-      <iconify-icon icon="mdi:information-outline" noobserver></iconify-icon>
-      タイルは Web Mercator。そのまま縮小すると南北が歪む（南にズレて見える）ため、出力の各画素を緯度から Mercator 座標へ逆算して最近傍サンプルする。Esri は海底を含まない。
-    </div>
-
-    <h3><iconify-icon icon="mdi:source-merge" noobserver></iconify-icon>合成ルール</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>領域</th><th>現状</th><th>GMRT 導入後</th></tr></thead>
-        <tbody>
-          <tr><td>GSI が有効</td><td>GSI 標高</td><td>GSI 標高</td></tr>
-          <tr><td>GSI 欠損（海）</td><td>0m 固定</td><td>GMRT</td></tr>
-          <tr><td>欠損・異常値</td><td>0m にクランプ</td><td>GMRT → 0m</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="callout">
-      <iconify-icon icon="mdi:alert-outline" noobserver></iconify-icon>
-      GSI は陸のみで、海は <code>(128,0,0)</code>。現状それを 0m で埋めているため、海面が平坦な「板」に見える。
-    </div>
-  </section>
-
-  <!-- 04 PIPELINE -->
-  <section>
-    <h2><iconify-icon icon="mdi:hammer-wrench" width="24" noobserver></iconify-icon>パイプライン</h2>
-    <p class="section-desc">以下は旧 relief ページの記録です。旧スクリプトは削除済みで、現行のデータ生成は <code>node scripts/build-dataset.ts</code> を使用します。出力形式は異なります。</p>
-    <p class="section-desc">
-      旧 <code>scripts/build-terrain.mjs</code> は GSI タイルを取得し、<code>public/data/</code> に固定グリッドを出力していた。PNG は <code>node:zlib</code> で自前デコード。
-    </p>
-
-    <div class="flow">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:download-network-outline" noobserver></iconify-icon>
-          <h4>取得</h4>
-        </div>
-        <p>z9 タイル 1,080 枚。<code>.cache/gsi-dem/</code> にキャッシュし、404 もマーカーで記憶。</p>
-      </div>
-      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:merge" noobserver></iconify-icon>
-          <h4>平均リサンプル</h4>
-        </div>
-        <p>1 セル（0.54km）に約 3.5×3.5 px を加算平均して 4096² へ。ノイズをここで軽減。</p>
-      </div>
-      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:file-download-outline" noobserver></iconify-icon>
-          <h4>出力</h4>
-        </div>
-        <p><code>terrain.bin</code> 32MB + <code>terrain.json</code>。row 0 = 北。</p>
-      </div>
-    </div>
-
-    <p class="section-desc">
-      旧スクリプトはタイルをキャッシュしていた。
-    </p>
-
-    <h3><iconify-icon icon="mdi:image-sync-outline" noobserver></iconify-icon>テクスチャ生成</h3>
-    <div class="flow">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:download-network-outline" noobserver></iconify-icon>
-          <h4>取得</h4>
-        </div>
-        <p>z9 タイル 1,080 枚。<code>.cache/&lt;source&gt;/</code> にキャッシュ。</p>
-      </div>
-      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:grid" noobserver></iconify-icon>
-          <h4>等緯度へ再投影</h4>
-        </div>
-        <p>出力画素の緯度 → Mercator 画素座標 → 最近傍サンプル。4096² の等間隔緯度画像にする。</p>
-      </div>
-      <div class="arrow"><iconify-icon icon="mdi:arrow-right" noobserver></iconify-icon></div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:file-image-outline" noobserver></iconify-icon>
-          <h4>出力</h4>
-        </div>
-        <p><code>&lt;id&gt;-z9.webp</code> と <code>terrain.json</code> の <code>textures</code>。</p>
-      </div>
-    </div>
-    <p class="section-desc">
-      旧スクリプトは <code>sharp</code> を使用していた。
-    </p>
-
-    <pre>public/data/
-├── terrain.bin          <span class="c"># int16 LE, 4096 × 4096, metres</span>
-├── esri-imagery-z9.webp <span class="c"># 4096², equirectangular</span>
-├── gsi-ort-z9.webp      <span class="c"># 空中写真</span>
-├── gsi-relief-z9.webp   <span class="c"># 色別標高図</span>
-└── terrain.json         <span class="c"># bbox / dims / variants / textures</span>
-
-{
-  "lon0": 127, "lon1": 147,
-  "lat0": 26,  "lat1": 46,
-  "W": 4096, "H": 4096,
-  "format": "int16-le", "row0": "north",
-  "zoom": 9,
-  "variants": ["gsi", "terrarium", "merged"],
-  "textures": [
-    {
-      "id": "esri-imagery",
-      "label": "Esri World Imagery",
-      "src": "esri-imagery-z9.webp",
-      "projection": "equirectangular",
-      "attribution": "Esri, Maxar, Earthstar Geographics"
-    }
-  ]
-}</pre>
-  </section>
-
-  <!-- 05 ARCHITECTURE -->
-  <section>
-    <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
-    <p class="section-desc">UI は signal を読むだけ。three.js の命令的処理はモデルに閉じ込める。</p>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:monitor-dashboard" noobserver></iconify-icon>
-          <h4>Viewer</h4>
-        </div>
-        <p>renderer・scene・camera・OrbitControls・ライト・resize・需要時描画・dispose。</p>
-        <div class="meta">relief-wide/viewer.ts</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:database-cog-outline" noobserver></iconify-icon>
-          <h4>ReliefModel</h4>
-        </div>
-        <p>状態管理とメッシュ再構築。誇張・品質・平滑化・ロード状態。</p>
-        <div class="meta">relief-wide/relief-model.ts</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:file-cog-outline" noobserver></iconify-icon>
-          <h4>data/bin.ts</h4>
-        </div>
-        <p><code>terrain.json</code> を検証してから <code>terrain.bin</code> をストリーム取得。進捗付き。</p>
-        <div class="meta">relief-wide/data/bin.ts</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:view-grid-outline" noobserver></iconify-icon>
-          <h4>components/</h4>
-        </div>
-        <p><code>Hud</code> / <code>ReliefControlPanel</code> / <code>LoadingOverlay</code> / 汎用 <code>ControlPanel</code>。</p>
-        <div class="meta">relief-wide/components</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:grid" noobserver></iconify-icon>
-          <h4>lib/terrain.ts</h4>
-        </div>
-        <p><code>TerrainMeta</code>・<code>metersPerUnit()</code>・<code>sampleUV()</code>（双線形）。</p>
-        <div class="meta">src/lib/terrain.ts</div>
-      </div>
-      <div class="card card-accent">
-        <div class="card-head">
-          <iconify-icon icon="mdi:hook" noobserver></iconify-icon>
-          <h4>useModel</h4>
-        </div>
-        <p>生成は 1 回、<code>subscribe()</code> の解除関数を unmount で実行。</p>
-        <div class="meta">src/lib/use-model.ts</div>
-      </div>
-    </div>
-
-    <h3><iconify-icon icon="mdi:flask-outline" noobserver></iconify-icon>relief-lab の追加分</h3>
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:image-sync-outline" noobserver></iconify-icon>
-          <h4>data/imagery.ts</h4>
-        </div>
-        <p><code>textures</code> を検証して一覧化。<code>TextureLoader</code> を共有し、<code>flipY = false</code> で読む。</p>
-        <div class="meta">relief-lab/data/imagery.ts</div>
-      </div>
-      <div class="card card-accent">
-        <div class="card-head">
-          <iconify-icon icon="mdi:grid" noobserver></iconify-icon>
-          <h4>UV と map</h4>
-        </div>
-        <p><code>uv = (u, v)</code>（v=0 が北）。<code>setImagery()</code> で map を差し替え、テクスチャは id でキャッシュ。</p>
-        <div class="meta">relief-lab/relief-model.ts</div>
-      </div>
-    </div>
-
-    <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>ファイル構成</h3>
-    <pre>learn/
-├── scripts/build-dataset.ts       <span class="c"># 現行データセット生成</span>
-├── public/data/                   <span class="c"># 生成物（公開まで gitignore）</span>
-├── .cache/gsi-dem/                <span class="c"># タイルキャッシュ（gitignore）</span>
+<section>
+  <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
+  <div class="grid">
+    <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewerを統合。selection・canvas・再構築を同期する。</p><div class="meta">sea-drain/lib/app-model.ts</div></div>
+    <div class="card"><h4>TerrainModel</h4><p>標高ソース、品質、平滑化、高さ誇張を管理し、選択データの読込を制御。</p><div class="meta">sea-drain/lib/terrain-model.ts</div></div>
+    <div class="card"><h4>ImageryModel</h4><p>dataset.jsonから利用可能な画像を列挙し、選択状態とロード状態を保持。</p><div class="meta">sea-drain/lib/imagery-model.ts</div></div>
+    <div class="card"><h4>TextureController</h4><p>テクスチャの読込・キャッシュ・material差し替え・disposeを管理。</p><div class="meta">sea-drain/lib/texture-controller.ts</div></div>
+    <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、resize、需要時描画を担当。</p><div class="meta">sea-drain/lib/viewer.ts</div></div>
+    <div class="card"><h4>UI</h4><p>Hud、ControlPanel、SourcePanel、Attribution、LoadingOverlayで状態を表示・操作。</p><div class="meta">sea-drain/components</div></div>
+  </div>
+  <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>主要ファイル</h3>
+  <pre>learn/
+├── docs/spec.html
+├── scripts/
+│   ├── build-dataset.ts
+│   ├── dataset-config.ts
+│   ├── generate-previews.ts
+│   └── plugins/
+├── public/
+│   ├── data/                  # gitignore
+│   └── previews/              # gitignore
 └── src/
-    ├── lib/{terrain.ts, use-model.ts}
-    ├── styles/global.css
+    ├── lib/use-model.ts
     └── pages/
-        ├── index.astro            <span class="c"># カード一覧（新着順）</span>
-        ├── relief-lab/            <span class="c"># relief-wide 派生＋テクスチャ</span>
-        │   └── data/imagery.ts
-        ├── relief-wide/           <span class="c"># 日本列島ビュー</span>
-        │   ├── index.astro / ReliefWideScene.tsx
-        │   ├── relief-model.ts / viewer.ts
-        │   ├── components/{Hud, ControlPanel, ReliefControlPanel, LoadingOverlay}.tsx
-        │   └── data/bin.ts
-        ├── relief-plain/          <span class="c"># ダミー地形</span>
-        └── plane/                 <span class="c"># three.js 平面</span></pre>
-  </section>
+        ├── index.astro
+        ├── sea-drain-base/
+        ├── sea-drain/
+        ├── relief-new-panel/
+        ├── relief-lab/
+        ├── relief-wide/
+        ├── relief-plain/
+        └── plane/</pre>
+</section>
 
-  <!-- 06 ROADMAP -->
-  <section>
-    <h2><iconify-icon icon="mdi:map-marker-path" width="24" noobserver></iconify-icon>この後やること</h2>
-    <p class="section-desc">アイコン単位で独立して出荷できる順に並べる。</p>
+<section>
+  <h2><iconify-icon icon="mdi:tune-variant" width="24" noobserver></iconify-icon>操作</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>操作</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>地形</td><td>Terrarium / GSI / 合成</td></tr>
+      <tr><td>画像</td><td>なし / Esri / 国土地理院 空中写真 / 色別標高図</td></tr>
+      <tr><td>高さ誇張</td><td>地形の垂直倍率</td></tr>
+      <tr><td>品質</td><td>メッシュ解像度を切替</td></tr>
+      <tr><td>平滑化</td><td>孤立値・針状ノイズの低減</td></tr>
+      <tr><td>カメラ</td><td>ドラッグ / ホイール。OrbitControlsで回転・ズーム</td></tr>
+    </tbody>
+  </table></div>
+</section>
 
-    <div class="grid-2">
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:waves" noobserver></iconify-icon>
-          <h4>GMRT の取り込み</h4>
-        </div>
-        <p>海底地形をビルドで合成し、海を 0m の板から本物の海底へ。GSI 標高との基準差（ジオイド vs 平均海面）を補正する。</p>
-        <div class="meta">scripts / data</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:swap-horizontal" noobserver></iconify-icon>
-          <h4>データソース切替</h4>
-        </div>
-        <p>GSI のみ / GMRT のみ / 合成 の 3 種を同一グリッドで切替。パネルのセレクタと <code>Map&lt;id, Int16Array&gt;</code> キャッシュ。</p>
-        <div class="meta">data/ + UI</div>
-      </div>
-      <div class="card">
-        <div class="card-head">
-          <iconify-icon icon="mdi:image-check-outline" noobserver></iconify-icon>
-          <h4>地表テクスチャ <span style="color:var(--accent)">✓</span></h4>
-        </div>
-        <p>実装済み（relief-lab）。Esri / GSI 空中写真 / 色別標高図を等緯度へ再投影して切替。</p>
-        <div class="meta">旧テクスチャ生成スクリプト</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:resize" noobserver></iconify-icon>
-          <h4>縦横比の見直し</h4>
-        </div>
-        <p>メッシュ X を <code>cos(midLat)</code> で縮めており、正距画像と縦横比が一致しない。aspect=1 か、画像側のスケール調整で揃える。</p>
-        <div class="meta">relief-model</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:blur" noobserver></iconify-icon>
-          <h4>mip 面積平均</h4>
-        </div>
-        <p>512 grid の針状ノイズ対策。品質に近い解像度の縮小版からサンプルする、または頂点ごとに k×k 平均。</p>
-        <div class="meta">relief-model</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:grid-large" noobserver></iconify-icon>
-          <h4>タイル分割・ズーム</h4>
-        </div>
-        <p>広域を保ちつつ寄ったときに詳細を出す。bin を分割し、視界に応じて追加読込。</p>
-        <div class="meta">scripts + loader</div>
-      </div>
-      <div class="card card-todo">
-        <div class="card-head">
-          <iconify-icon icon="mdi:cloud-upload-outline" noobserver></iconify-icon>
-          <h4>公開</h4>
-        </div>
-        <p><code>public/data/</code> の gitignore を解除（または生成ステップを CI に）。<code>Cache-Control</code> を付与。</p>
-        <div class="meta">.gitignore / hosting</div>
-      </div>
-    </div>
-  </section>
+<section>
+  <h2><iconify-icon icon="mdi:alert-circle-outline" width="24" noobserver></iconify-icon>検証課題</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>項目</th><th>現状</th><th>次の確認</th></tr></thead>
+    <tbody>
+      <tr><td>データ容量</td><td>生成物が大きくGit管理外</td><td>gzip・分割・解像度段階</td></tr>
+      <tr><td>高さ基準</td><td>複数データを合成</td><td>基準差の可視化と補正検証</td></tr>
+      <tr><td>縦横比</td><td>経度幅を緯度補正したメッシュ</td><td>画像UVとの一致確認</td></tr>
+      <tr><td>低解像度</td><td>グリッド縮小で傾きが変化</td><td>面積平均・メディアンの比較</td></tr>
+      <tr><td>プレビュー</td><td>ページごとの静的WebP</td><td>変更検知による自動再生成</td></tr>
+      <tr><td>配布</td><td>public/data・previewsはローカル生成</td><td>CI生成またはデプロイ前フック</td></tr>
+    </tbody>
+  </table></div>
+</section>
 
-  <!-- 07 ISSUES -->
-  <section>
-    <h2><iconify-icon icon="mdi:alert-circle-outline" width="24" noobserver></iconify-icon>既知の課題</h2>
-
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>項目</th><th>内容</th><th>対処</th></tr></thead>
-        <tbody>
-          <tr><td>単セルノイズ</td><td>DEM の孤立値が法線で強調され針になる</td><td>メッシュ側 3×3 メディアン（<code>平滑化</code>）</td></tr>
-          <tr><td>512 grid</td><td>間隔が半分になり傾きが 2 倍 → 網点が濃い</td><td>平滑化 ON、または mip 面積平均</td></tr>
-          <tr><td>海が平坦</td><td>GSI は陸のみ、海は 0m</td><td>GMRT を合成</td></tr>
-          <tr><td>高さ基準</td><td>GSI は日本の標高、GMRT/GEBCO は概ね平均海面</td><td>合成時にオフセット補正</td></tr>
-          <tr><td>容量</td><td><code>terrain.bin</code> 32MB</td><td>gzip / タイル分割 / 解像度段階</td></tr>
-          <tr><td>HUD</td><td>bbox・min/max・grid のみ</td><td>必要になったら拡張</td></tr>
-          <tr><td>画像の緯度ズレ</td><td>Mercator タイルを単純縮小すると南にズレる</td><td>等緯度へ再投影（<code>build-imagery</code>）— 対処済み</td></tr>
-          <tr><td>縦横比</td><td>メッシュ X を <code>cos(midLat)</code> で縮小、画像は正距</td><td>aspect の扱いを決める</td></tr>
-          <tr><td>テクスチャ容量</td><td>4096² WebP で 1.1–2.2MB / 枚</td><td>解像度段階・必要時のみ読込</td></tr>
-          <tr><td>Esri の海底</td><td>World Imagery は海底地形を含まない</td><td>海底は GMRT/GEBCO から色生成</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3><iconify-icon icon="mdi:tune-variant" noobserver></iconify-icon>操作</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>操作</th><th>範囲 / 値</th><th>挙動</th></tr></thead>
-        <tbody>
-          <tr><td>高さ誇張</td><td>1 … 200（既定 40）</td><td>実際の倍率。日本全域では 40 前後が読みやすい</td></tr>
-          <tr><td>品質</td><td>128 / 256 / 512</td><td>メッシュ再構築</td></tr>
-          <tr><td>平滑化</td><td>ON / OFF</td><td>3×3 メディアン。512 で ON 推奨</td></tr>
-          <tr><td>カメラ</td><td>ドラッグ / ホイール</td><td>OrbitControls。水平より下には回らない</td></tr>
-          <tr><td>画像</td><td>単色 / Esri / GSI 空中写真 / 色別標高図</td><td>relief-lab のみ。テクスチャ差し替え</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <footer>
-    <div class="f-title">
-      <iconify-icon icon="mdi:link-variant" noobserver></iconify-icon>
-      Related
-    </div>
-    <p>参考実装: <code>sea-drain-viewer</code>（<code>docs/spec.html</code> / <code>scripts/build-terrain.py</code>）</p>
-    <p>画像: Esri World Imagery（帰属必須） / 国土地理院 <code>ort</code>・<code>relief</code></p>
-    <p>データ: 国土地理院 標高タイル <code>dem_png</code>（<a href="https://maps.gsi.go.jp/development/elevation_s.html" style="color:var(--primary)">標高タイル仕様</a>） / GMRT（予定）</p>
-    <div class="colophon">relief viewer SPEC · learn · created 2026-11-28</div>
-  </footer>
-</div>
-</body>
+<footer>
+  <p><strong>出典:</strong> 国土地理院 標高タイル / Esri World Imagery / Terrarium</p>
+  <p>Esri利用時は <code>Esri, Maxar, Earthstar Geographics</code> を表示する。</p>
+  <p class="meta">Relief Viewer SPEC · Learn · updated 2026-11-29</p>
+</footer>
+</div></body>
 </html>
