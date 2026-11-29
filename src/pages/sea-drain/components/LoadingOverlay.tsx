@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import type { AppModel } from '../lib/app-model';
 
 export function LoadingOverlay({ model }: { model: AppModel }) {
-	const status = model.terrain.status.value;
-	const error = model.terrain.error.value;
+	const datasetStatus = model.dataset.status.value;
+	const status = datasetStatus === 'ready' ? model.terrain.status.value : datasetStatus;
+	const error = datasetStatus === 'error' ? model.dataset.error.value : model.terrain.error.value;
 	if (status === 'ready') return null;
 
 	return (

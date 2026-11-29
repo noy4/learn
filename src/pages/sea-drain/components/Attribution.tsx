@@ -1,7 +1,7 @@
 import type { AppModel } from '../lib/app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
-	const dataset = model.dataset.value;
+	const dataset = model.dataset.dataset.value;
 	const variant = dataset?.elevation.items.find((item) => item.id === model.terrain.selectedId.value);
 	const terrainAttribution = variant?.attribution;
 	const imageryVariant = model.imagery.selectedId.value

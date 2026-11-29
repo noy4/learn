@@ -1,7 +1,8 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import { loadDataset, type Dataset } from './data/dataset';
+import type { Dataset } from './data/dataset';
 import { readImageryVariants } from './data/imagery';
+import { DatasetModel } from './dataset-model';
 import { buildGeometry, type Quality } from './terrain-geometry';
 import { ImageryModel } from './imagery-model';
 import { TerrainModel, type TerrainStatus } from './terrain-model';
@@ -29,7 +30,7 @@ type ApplyOptions = Omit<TerrainOptions, 'dataset' | 'grid'> & {
  * テクスチャ（空中写真など）は dataset.json の `imagery` から選べる。
  */
 export class AppModel {
-	readonly dataset = signal<Dataset | null>(null);
+	readonly dataset = new DatasetModel();
 	readonly terrain = new TerrainModel();
 	readonly imagery = new ImageryModel();
 
@@ -59,7 +60,7 @@ export class AppModel {
 	setTerrainSource(id: string): void {
 		if (id === this.terrain.selectedId.value) return;
 		this.terrain.setSource(id);
-		const dataset = this.dataset.value;
+		const dataset = this.dataset.dataset.value;
 		if (dataset) this.terrain.load(dataset);
 	}
 
@@ -69,21 +70,10 @@ export class AppModel {
 
 	async load(): Promise<void> {
 		const token = ++this.#loadToken;
-		this.terrain.status.value = 'loading';
-		this.terrain.error.value = null;
-		this.terrain.progress.value = 0;
-		try {
-			const dataset = this.dataset.value ?? await loadDataset();
-			if (token !== this.#loadToken) return;
-			if (this.dataset.value !== dataset) this.terrain.grid.value = null;
-			this.dataset.value = dataset;
-			this.imagery.setVariants(readImageryVariants(dataset));
-			await this.terrain.load(dataset);
-		} catch (err) {
-			if (token !== this.#loadToken) return;
-			this.terrain.error.value = err instanceof Error ? err.message : String(err);
-			this.terrain.status.value = 'error';
-		}
+		const dataset = await this.dataset.load();
+		if (!dataset || token !== this.#loadToken) return;
+		this.imagery.setVariants(readImageryVariants(dataset));
+		await this.terrain.load(dataset);
 	}
 
 	subscribe(): () => void {
@@ -92,14 +82,13 @@ export class AppModel {
 			const exaggeration = this.terrain.exaggeration.value;
 			const quality = this.terrain.quality.value;
 			const smooth = this.terrain.smooth.value;
-			const dataset = this.dataset.value;
+			const dataset = this.dataset.dataset.value;
 			const grid = this.terrain.grid.value;
 
 			if (canvas !== this.#canvasEl) {
 				this.#detach();
 				if (canvas) {
 					this.#canvasEl = canvas;
-					// 日本列島（127–147°E / 26–46°N）が収まる画角。
 					this.#viewer = new Viewer(canvas, {
 						view: { position: [1.4, 2.2, 3.2], target: [0, 0, 0] },
 					});
@@ -113,6 +102,7 @@ export class AppModel {
 		return () => {
 			dispose();
 			this.#loadToken++;
+			this.dataset.cancel();
 			this.terrain.cancel();
 			this.#detach();
 		};

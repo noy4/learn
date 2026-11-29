@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { AppModel } from '../lib/app-model';
 
 export function Hud({ model }: { model: AppModel }) {
-	const dataset = model.dataset.value;
+	const dataset = model.dataset.dataset.value;
 	const variant = dataset?.elevation.items.find((v) => v.id === model.terrain.selectedId.value);
 
 	return (
