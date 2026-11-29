@@ -5,6 +5,7 @@ import type { Dataset } from './data/dataset'
 import { DatasetModel } from './dataset-model'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { ImageryModel } from './imagery-model'
+import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
 import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller'
@@ -33,6 +34,7 @@ export class AppModel {
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
   readonly seaDrain = new SeaDrainModel()
+  readonly extremeMarkers = new ExtremeMarkerPlugin()
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -51,7 +53,6 @@ export class AppModel {
   #texture: TextureController
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
   #water: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
-  #markers: THREE.Group | null = null
 
   constructor() {
     this.#texture = new TextureController({
@@ -95,7 +96,7 @@ export class AppModel {
       const minElevation = this.terrain.selected.value?.min ?? 0
       this.seaDrain.setMinSeaLevel(minElevation)
       this.seaDrain.seaLevel.value
-      this.seaDrain.markersVisible.value
+      this.extremeMarkers.visible.value
 
       if (canvas !== this.#canvasEl) {
         this.#detach()
@@ -107,7 +108,15 @@ export class AppModel {
         }
       }
       this.#applyTerrain({ dataset, heights, quality, smooth, exaggeration })
-      this.#applyMarkers()
+      if (this.#viewer && dataset && heights) {
+        this.extremeMarkers.update({
+          scene: this.#viewer.scene,
+          dataset,
+          heights,
+          exaggeration,
+        })
+        this.#viewer.requestRender()
+      }
       this.#applyWater()
       this.#applyImagery()
     })
@@ -151,51 +160,6 @@ export class AppModel {
     }
 
     this.#built = { dataset, heights, quality, exaggeration, smooth }
-  }
-
-  #applyMarkers(): void {
-    const dataset = this.dataset.dataset.value
-    const heights = this.terrain.heights.value
-    if (!this.#viewer || !dataset || !heights) return
-
-    let minIndex = 0
-    let maxIndex = 0
-    for (let i = 1; i < heights.length; i++) {
-      if (heights[i] < heights[minIndex]) minIndex = i
-      if (heights[i] > heights[maxIndex]) maxIndex = i
-    }
-
-    const meta = {
-      ...dataset.bounds,
-      width: dataset.elevation.width,
-      height: dataset.elevation.height,
-    }
-    const aspect = ((meta.lon1 - meta.lon0) * Math.cos((((meta.lat0 + meta.lat1) / 2) * Math.PI) / 180)) /
-      (meta.lat1 - meta.lat0)
-    const units = metersPerUnit(meta)
-
-    if (!this.#markers) {
-      this.#markers = new THREE.Group()
-      const markerGeometry = new THREE.SphereGeometry(0.02, 20, 20)
-      this.#markers.add(
-        new THREE.Mesh(markerGeometry, new THREE.MeshStandardMaterial({ color: 0xff6b4a })),
-        new THREE.Mesh(markerGeometry, new THREE.MeshStandardMaterial({ color: 0x4ad7ff })),
-      )
-      this.#viewer.scene.add(this.#markers)
-    }
-
-    this.#markers.visible = this.seaDrain.markersVisible.value
-    for (const [markerIndex, heightIndex] of [maxIndex, minIndex].entries()) {
-      const x = heightIndex % meta.width
-      const y = Math.floor(heightIndex / meta.width)
-      const marker = this.#markers.children[markerIndex]
-      marker.position.set(
-        (x / (meta.width - 1) - 0.5) * aspect * 2,
-        (heights[heightIndex] / units) * this.terrain.exaggeration.value,
-        (y / (meta.height - 1) - 0.5) * 2,
-      )
-    }
-    this.#viewer.requestRender()
   }
 
   #applyWater(): void {
@@ -251,16 +215,7 @@ export class AppModel {
       this.#mesh.material.dispose()
       this.#mesh = null
     }
-    if (this.#markers && this.#viewer) {
-      this.#viewer.scene.remove(this.#markers)
-      for (const child of this.#markers.children) {
-        if (child instanceof THREE.Mesh) {
-          child.geometry.dispose()
-          child.material.dispose()
-        }
-      }
-      this.#markers = null
-    }
+    this.extremeMarkers.dispose()
     if (this.#water && this.#viewer) {
       this.#viewer.scene.remove(this.#water)
       this.#water.geometry.dispose()

@@ -6,14 +6,9 @@ export class SeaDrainModel {
   readonly seaLevel = signal(0)
   readonly minSeaLevel = signal(0)
   readonly playing = signal(false)
-  readonly markersVisible = signal(true)
 
   #frame = 0
   #lastTime = 0
-
-  toggleMarkers(): void {
-    this.markersVisible.value = !this.markersVisible.value
-  }
 
   setMinSeaLevel(value: number): void {
     this.minSeaLevel.value = Math.min(0, value)

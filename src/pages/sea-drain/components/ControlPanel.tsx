@@ -72,8 +72,8 @@ export function ControlPanel({ model }: { model: AppModel }) {
           </ToggleButton>
         )}
         <ToggleButton
-          active={model.seaDrain.markersVisible.value}
-          onClick={() => model.seaDrain.toggleMarkers()}
+          active={model.extremeMarkers.visible.value}
+          onClick={() => model.extremeMarkers.toggle()}
         >
           <IconMapPin className="size-3.5" />
           マーカー表示
