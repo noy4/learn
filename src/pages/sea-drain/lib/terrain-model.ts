@@ -1,9 +1,5 @@
 import { batch, computed, effect, signal } from '@preact/signals-react'
-import {
-  loadElevationSource,
-  type Elevation,
-  type ElevationSourceEntry,
-} from './data/elevation'
+import { loadElevationSource, type Elevation } from './data/elevation'
 import type { Quality } from './terrain-geometry'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'

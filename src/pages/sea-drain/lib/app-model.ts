@@ -1,28 +1,13 @@
 import { computed, effect, signal } from '@preact/signals-react'
-import * as THREE from 'three'
-import type { Dataset } from './data/dataset'
 import { DatasetModel } from './dataset-model'
-import { buildGeometry, type Quality } from './terrain-geometry'
-import { ImageryModel } from './imagery-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
+import { ImageryModel } from './imagery-model'
 import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
-import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller'
+import { TerrainPlugin } from './terrain-plugin'
+import { TextureController } from './texture-controller'
 import { Viewer } from './viewer'
 import { WaterSurfacePlugin } from './water-surface-plugin'
-
-type TerrainOptions = {
-  dataset: Dataset
-  heights: Int16Array
-  quality: Quality
-  smooth: boolean
-  exaggeration: number
-}
-
-type ApplyOptions = Omit<TerrainOptions, 'dataset' | 'heights'> & {
-  dataset: Dataset | null
-  heights: Int16Array | null
-}
 
 /**
  * ビルド済みの広域標高グリッドを読み込んで表示するビュー。
@@ -35,6 +20,7 @@ export class AppModel {
   readonly imagery = new ImageryModel()
   readonly seaDrain = new SeaDrainModel()
   readonly extremeMarkers = new ExtremeMarkerPlugin()
+  readonly terrainPlugin = new TerrainPlugin()
   readonly waterSurface = new WaterSurfacePlugin()
 
   readonly attributions = computed(() => [
@@ -48,11 +34,9 @@ export class AppModel {
     this.canvas.value = el
   }
 
-  #built: TerrainOptions | null = null
   #canvasEl: HTMLCanvasElement | null = null
   #viewer: Viewer | null = null
   #texture: TextureController
-  #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
 
   constructor() {
     this.#texture = new TextureController({
@@ -107,7 +91,18 @@ export class AppModel {
           })
         }
       }
-      this.#applyTerrain({ dataset, heights, quality, smooth, exaggeration })
+      if (this.#viewer && dataset && heights) {
+        this.terrainPlugin.update({
+          viewer: this.#viewer,
+          dataset,
+          heights,
+          quality,
+          smooth,
+          exaggeration,
+        })
+        const material = this.terrainPlugin.material
+        if (material) this.#texture.setMaterial(material)
+      }
       if (this.#viewer && dataset && heights) {
         this.extremeMarkers.update({
           viewer: this.#viewer,
@@ -116,10 +111,11 @@ export class AppModel {
           exaggeration,
         })
       }
-      if (this.#viewer && this.#mesh && dataset) {
+      const geometry = this.terrainPlugin.geometry
+      if (this.#viewer && geometry && dataset) {
         this.waterSurface.update({
           viewer: this.#viewer,
-          terrain: this.#mesh.geometry,
+          terrain: geometry,
           dataset,
           seaLevel: this.seaDrain.seaLevel.value,
           exaggeration,
@@ -127,46 +123,6 @@ export class AppModel {
       }
       this.#applyImagery()
     })
-  }
-
-  #applyTerrain({ dataset, heights, quality, smooth, exaggeration }: ApplyOptions): void {
-    const stale =
-      !this.#mesh ||
-      this.#built?.dataset !== dataset ||
-      this.#built?.quality !== quality ||
-      this.#built.exaggeration !== exaggeration ||
-      this.#built.smooth !== smooth ||
-      this.#built.heights !== heights
-
-    if (dataset && heights && this.#viewer && stale) {
-      this.#buildMesh({ dataset, heights, quality, smooth, exaggeration })
-    }
-    this.#viewer?.requestRender()
-  }
-
-  #buildMesh({ dataset, heights, quality, smooth, exaggeration }: TerrainOptions): void {
-    const viewer = this.#viewer
-    if (!viewer) return
-
-    const geometry = buildGeometry({ dataset, heights, quality, smooth, exaggeration })
-
-    if (this.#mesh) {
-      this.#mesh.geometry.dispose()
-      this.#mesh.geometry = geometry
-    } else {
-      const material = new THREE.MeshStandardMaterial({
-        color: BASE_TERRAIN_COLOR,
-        roughness: 0.9,
-        metalness: 0,
-        side: THREE.DoubleSide,
-      })
-      const mesh = new THREE.Mesh(geometry, material)
-      this.#mesh = mesh
-      viewer.scene.add(mesh)
-      this.#texture.setMaterial(material)
-    }
-
-    this.#built = { dataset, heights, quality, exaggeration, smooth }
   }
 
   #applyImagery(): void {
@@ -186,15 +142,9 @@ export class AppModel {
 
   #detach(): void {
     this.#texture.reset()
-    if (this.#mesh && this.#viewer) {
-      this.#viewer.scene.remove(this.#mesh)
-      this.#mesh.geometry.dispose()
-      this.#mesh.material.dispose()
-      this.#mesh = null
-    }
+    this.terrainPlugin.dispose()
     this.extremeMarkers.dispose()
     this.waterSurface.dispose()
-    this.#built = null
 
     this.#viewer?.dispose()
     this.#viewer = null
