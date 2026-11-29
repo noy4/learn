@@ -47,7 +47,6 @@ export class AppModel {
   #viewer: Viewer | null = null
   #texture: TextureController
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
-  #loadToken = 0
 
   constructor() {
     this.#texture = new TextureController({
@@ -63,9 +62,8 @@ export class AppModel {
   }
 
   async load(): Promise<void> {
-    const token = ++this.#loadToken
     const dataset = await this.dataset.load()
-    if (!dataset || token !== this.#loadToken) return
+    if (!dataset) return
     this.terrain.setElevation(dataset.elevation)
     this.imagery.setSources(dataset.imagery)
   }
@@ -79,7 +77,6 @@ export class AppModel {
 
     return () => {
       disposers.forEach((fn) => fn())
-      this.#loadToken++
       this.dataset.cancel()
       this.#detach()
     }
