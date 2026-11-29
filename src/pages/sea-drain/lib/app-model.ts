@@ -1,9 +1,11 @@
 import { computed, effect, signal } from '@preact/signals-react'
 import * as THREE from 'three'
+import { metersPerUnit } from '#lib/terrain'
 import type { Dataset } from './data/dataset'
 import { DatasetModel } from './dataset-model'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { ImageryModel } from './imagery-model'
+import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
 import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller'
 import { Viewer } from './viewer'
@@ -30,6 +32,7 @@ export class AppModel {
   readonly dataset = new DatasetModel()
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
+  readonly seaDrain = new SeaDrainModel()
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -47,6 +50,7 @@ export class AppModel {
   #viewer: Viewer | null = null
   #texture: TextureController
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
+  #water: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
 
   constructor() {
     this.#texture = new TextureController({
@@ -67,6 +71,7 @@ export class AppModel {
     return () => {
       disposers.forEach((fn) => fn())
       this.dataset.cancel()
+      this.seaDrain.pause()
       this.#detach()
     }
   }
@@ -86,6 +91,9 @@ export class AppModel {
       const smooth = this.terrain.smooth.value
       const dataset = this.dataset.dataset.value
       const heights = this.terrain.heights.value
+      const minElevation = this.terrain.selected.value?.min ?? 0
+      this.seaDrain.setMinSeaLevel(minElevation)
+      this.seaDrain.seaLevel.value
 
       if (canvas !== this.#canvasEl) {
         this.#detach()
@@ -97,6 +105,7 @@ export class AppModel {
         }
       }
       this.#applyTerrain({ dataset, heights, quality, smooth, exaggeration })
+      this.#applyWater()
       this.#applyImagery()
     })
   }
@@ -141,6 +150,36 @@ export class AppModel {
     this.#built = { dataset, heights, quality, exaggeration, smooth }
   }
 
+  #applyWater(): void {
+    const dataset = this.dataset.dataset.value
+    if (!this.#viewer || !this.#mesh || !dataset) return
+    if (!this.#water) {
+      if (!this.#mesh.geometry.boundingBox) this.#mesh.geometry.computeBoundingBox()
+      const bounds = this.#mesh.geometry.boundingBox
+      if (!bounds) return
+      const size = bounds.getSize(new THREE.Vector3())
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x1687c9,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+        roughness: 0.25,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      })
+      this.#water = new THREE.Mesh(new THREE.PlaneGeometry(size.x, size.z), material)
+      this.#water.rotation.x = -Math.PI / 2
+      this.#viewer.scene.add(this.#water)
+    }
+    const units = metersPerUnit({
+      ...dataset.bounds,
+      width: dataset.elevation.width,
+      height: dataset.elevation.height,
+    })
+    this.#water.position.y = (this.seaDrain.seaLevel.value / units) * this.terrain.exaggeration.value
+    this.#viewer.requestRender()
+  }
+
   #applyImagery(): void {
     const id = this.imagery.selectedId.value
     if (id === '') {
@@ -163,6 +202,12 @@ export class AppModel {
       this.#mesh.geometry.dispose()
       this.#mesh.material.dispose()
       this.#mesh = null
+    }
+    if (this.#water && this.#viewer) {
+      this.#viewer.scene.remove(this.#water)
+      this.#water.geometry.dispose()
+      this.#water.material.dispose()
+      this.#water = null
     }
     this.#built = null
 
