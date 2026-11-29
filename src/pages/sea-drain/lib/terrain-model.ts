@@ -11,7 +11,7 @@ export class TerrainModel {
 	readonly smooth = signal(true);
 
 	readonly selectedId = signal('');
-	readonly grid = signal<Int16Array | null>(null);
+	readonly heights = signal<Int16Array | null>(null);
 	readonly status = signal<TerrainStatus>('idle');
 	readonly error = signal<string | null>(null);
 	readonly progress = signal(0);
@@ -54,7 +54,7 @@ export class TerrainModel {
 			});
 			if (token !== this.#token) return;
 
-			this.grid.value = data.heights;
+			this.heights.value = data.heights;
 			this.status.value = 'ready';
 		} catch (err) {
 			if (token !== this.#token) return;

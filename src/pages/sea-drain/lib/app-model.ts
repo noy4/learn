@@ -12,15 +12,15 @@ export type Status = TerrainStatus;
 
 type TerrainOptions = {
 	dataset: Dataset;
-	grid: Int16Array;
+	heights: Int16Array;
 	quality: Quality;
 	smooth: boolean;
 	exaggeration: number;
 };
 
-type ApplyOptions = Omit<TerrainOptions, 'dataset' | 'grid'> & {
+type ApplyOptions = Omit<TerrainOptions, 'dataset' | 'heights'> & {
 	dataset: Dataset | null;
-	grid: Int16Array | null;
+	heights: Int16Array | null;
 };
 
 /**
@@ -81,7 +81,7 @@ export class AppModel {
 			const quality = this.terrain.quality.value;
 			const smooth = this.terrain.smooth.value;
 			const dataset = this.dataset.dataset.value;
-			const grid = this.terrain.grid.value;
+			const heights = this.terrain.heights.value;
 
 			if (canvas !== this.#canvasEl) {
 				this.#detach();
@@ -92,7 +92,7 @@ export class AppModel {
 					});
 				}
 			}
-			this.#applyTerrain({ dataset, grid, quality, smooth, exaggeration });
+			this.#applyTerrain({ dataset, heights, quality, smooth, exaggeration });
 			this.#applyImagery();
 		});
 
@@ -107,26 +107,26 @@ export class AppModel {
 		};
 	}
 
-	#applyTerrain({ dataset, grid, quality, smooth, exaggeration }: ApplyOptions): void {
+	#applyTerrain({ dataset, heights, quality, smooth, exaggeration }: ApplyOptions): void {
 		const stale =
 			!this.#mesh ||
 			this.#built?.dataset !== dataset ||
 			this.#built?.quality !== quality ||
 			this.#built.exaggeration !== exaggeration ||
 			this.#built.smooth !== smooth ||
-			this.#built.grid !== grid;
+			this.#built.heights !== heights;
 
-		if (dataset && grid && this.#viewer && stale) {
-			this.#buildMesh({ dataset, grid, quality, smooth, exaggeration });
+		if (dataset && heights && this.#viewer && stale) {
+			this.#buildMesh({ dataset, heights, quality, smooth, exaggeration });
 		}
 		this.#viewer?.requestRender();
 	}
 
-	#buildMesh({ dataset, grid, quality, smooth, exaggeration }: TerrainOptions): void {
+	#buildMesh({ dataset, heights, quality, smooth, exaggeration }: TerrainOptions): void {
 		const viewer = this.#viewer;
 		if (!viewer) return;
 
-		const geometry = buildGeometry({ dataset, heights: grid, quality, smooth, exaggeration });
+		const geometry = buildGeometry({ dataset, heights, quality, smooth, exaggeration });
 
 		if (this.#mesh) {
 			this.#mesh.geometry.dispose();
@@ -144,7 +144,7 @@ export class AppModel {
 			this.#texture.setMaterial(material);
 		}
 
-		this.#built = { dataset, grid, quality, exaggeration, smooth };
+		this.#built = { dataset, heights, quality, exaggeration, smooth };
 	}
 
 	#applyImagery(): void {
