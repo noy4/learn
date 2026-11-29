@@ -11,36 +11,42 @@ const pages = [
     label: 'Sea Drain',
     desc: 'relief-new-panel をコピーした海抜ドレイン検討用ページ',
     icon: IconMountain,
+    preview: '/previews/sea-drain.webp',
   },
   {
     href: '/relief-new-panel',
     label: 'Relief (new panel)',
     desc: 'relief-lab をコピーした新しいパネル検討用ページ',
     icon: IconMountain,
+    preview: '/previews/relief-new-panel.webp',
   },
   {
     href: '/relief-lab',
     label: 'Relief (lab)',
     desc: 'relief-wide をコピーした作業用ページ',
     icon: IconMountain,
+    preview: '/previews/relief-lab.webp',
   },
   {
     href: '/relief-wide',
     label: 'Relief (wide)',
     desc: 'ビルド済み標高データで日本列島を 3D 表示',
     icon: IconMountain,
+    preview: '/previews/relief-wide.webp',
   },
   {
     href: '/relief-plain',
     label: 'Relief (no sea)',
     desc: '海面スライダー無しで標高をそのまま表示',
     icon: IconMountain,
+    preview: '/previews/relief-plain.webp',
   },
   {
     href: '/plane',
     label: '3D Plane',
     desc: 'three.js の平面を回転・色・wireframe で操作',
     icon: IconBox,
+    preview: '/previews/plane.webp',
   },
 ]
 ---
@@ -51,45 +57,53 @@ const pages = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width" />
-		<title>learn</title>
-	</head>
-	<body>
-		<main class="mx-auto max-w-3xl px-6 py-16">
-			<header class="mb-10">
-				<p class="text-sm font-medium tracking-wider text-muted uppercase">
-					Lab
-				</p>
-				<h1 class="mt-2 text-3xl font-bold tracking-tight text-text-strong">
-					learn
-				</h1>
-				<p class="mt-2 text-muted">
-					Astro + React + signals + three.js の実験場
-				</p>
-			</header>
+    <title>learn</title>
+  </head>
+  <body>
+    <main class="mx-auto max-w-3xl px-6 py-16">
+      <header class="mb-10">
+        <p class="text-sm font-medium tracking-wider text-muted uppercase">
+          Lab
+        </p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-text-strong">
+          learn
+        </h1>
+        <p class="mt-2 text-muted">
+          Astro + React + signals + three.js の実験場
+        </p>
+      </header>
 
-			<ul class="grid gap-4 sm:grid-cols-2">
-				{pages.map((page) => (
-					<li>
-						<a
-							href={page.href}
-							class="group flex h-full items-start gap-4 rounded-lg border bg-bg-2 p-5 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg"
-						>
-							<span class="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
-								<page.icon className="size-6" />
-							</span>
-							<span class="min-w-0 flex-1">
-								<span class="flex items-center gap-1 font-semibold text-text-strong">
-									{page.label}
-									<IconArrowRight className="size-4 -translate-x-1 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />
-								</span>
-								<span class="mt-1 block text-sm text-muted">
-									{page.desc}
-								</span>
-							</span>
-						</a>
-					</li>
-				))}
-			</ul>
-		</main>
-	</body>
+      <ul class="grid gap-4 sm:grid-cols-2">
+        {pages.map((page) => (
+          <li>
+            <a
+              href={page.href}
+              class="group flex h-full flex-col overflow-hidden rounded-lg border bg-bg-2 transition hover:border-accent hover:shadow-lg"
+            >
+              <img
+                src={page.preview}
+                alt=""
+                width="1200"
+                height="630"
+                loading="lazy"
+                class="aspect-video w-full border-b object-cover object-center transition group-hover:scale-[1.01]"
+              />
+              <span class="flex items-start gap-4 p-5">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
+                  <page.icon className="size-6" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-center gap-1 font-semibold text-text-strong">
+                    {page.label}
+                    <IconArrowRight className="size-4 opacity-0 transition group-hover:opacity-100" />
+                  </span>
+                  <span class="mt-1 block text-sm text-muted">{page.desc}</span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </body>
 </html>

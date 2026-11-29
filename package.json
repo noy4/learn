@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build:dataset": "node scripts/build-dataset.ts",
+    "build:previews": "node scripts/generate-previews.ts",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
@@ -36,6 +37,7 @@
     "@svgr/plugin-jsx": "^8.1.0",
     "@types/node": "^22.20.7",
     "@types/three": "^0.187.0",
+    "playwright": "^1.65.1",
     "sharp": "^0.35.6",
     "unplugin-icons": "^24.0.0"
   }
