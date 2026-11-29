@@ -18,7 +18,6 @@ export function Hud({ model }: { model: AppModel }) {
 						{' / '}
 						最低 <b className="font-semibold text-text">{(variant?.min ?? 0).toLocaleString('ja-JP')} m</b>
 					</div>
-					<div>陸地率 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%</div>
 				</>
 			) : (
 				<div>標高データを読み込み中…</div>

@@ -9,7 +9,6 @@ export interface TerrainVariant {
 	attribution?: string;
 	min: number;
 	max: number;
-	landRatio: number;
 }
 
 /** dataset.json の標高フィールド。 */

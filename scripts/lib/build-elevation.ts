@@ -78,7 +78,6 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 		const bin = Buffer.alloc(cells * 2);
 		let min = Infinity;
 		let max = -Infinity;
-		let above = 0;
 		for (let k = 0; k < cells; k++) {
 			let height = 0;
 			for (const index of indices) {
@@ -91,7 +90,6 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 			bin.writeInt16LE(height, k * 2);
 			min = Math.min(min, height);
 			max = Math.max(max, height);
-			if (height > 0) above++;
 		}
 		const src = `${variant.id}.bin`;
 		await writeFile(new URL(src, outDir), bin);
@@ -101,7 +99,6 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 			src,
 			min,
 			max,
-			landRatio: Number((above / cells).toFixed(4)),
 			attribution: indices.map((index) => sources[index].attribution).join(' / '),
 		});
 		console.log(`  ${src}: ${(bin.length / 1024 / 1024).toFixed(1)} MiB, min ${min}, max ${max}`);
