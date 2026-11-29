@@ -4,7 +4,7 @@ import { Hud } from './components/Hud';
 import { LoadingOverlay } from './components/LoadingOverlay';
 import { ControlPanel } from './components/ControlPanel';
 import { SourcePanel } from './components/SourcePanel';
-import { AppModel } from './app-model';
+import { AppModel } from './lib/app-model';
 
 export default function App() {
 	const model = useModel(() => new AppModel());

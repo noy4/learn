@@ -1,4 +1,4 @@
-import type { TerrainMeta } from '../../../lib/terrain';
+import type { TerrainMeta } from '#lib/terrain';
 
 /** 切り替え可能なデータセット 1 種。 */
 export interface TerrainVariant {

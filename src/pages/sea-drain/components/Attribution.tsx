@@ -1,4 +1,4 @@
-import type { AppModel } from '../app-model';
+import type { AppModel } from '../lib/app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
 	const manifest = model.terrain.manifest.value;

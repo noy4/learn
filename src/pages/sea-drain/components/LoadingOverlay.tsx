@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AppModel } from '../app-model';
+import type { AppModel } from '../lib/app-model';
 
 export function LoadingOverlay({ model }: { model: AppModel }) {
 	const status = model.terrain.status.value;

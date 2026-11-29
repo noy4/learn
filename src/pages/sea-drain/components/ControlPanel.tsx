@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AppModel } from '../app-model';
+import type { AppModel } from '../lib/app-model';
 import { RangeSlider } from './Controls';
 
 export function ControlPanel({ model }: { model: AppModel }) {
