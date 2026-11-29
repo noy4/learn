@@ -22,9 +22,11 @@ export type DatasetContext = {
 	prefix: string;
 };
 
+const resolve = (path: string) => new URL(path, import.meta.url);
+
 export const datasetConfig: DatasetConfig = {
-	outDir: new URL('../public/data/', import.meta.url),
-	cacheDir: new URL('../.cache/', import.meta.url),
+	outDir: resolve('../public/data/'),
+	cacheDir: resolve('../.cache/'),
 	plugins: [
 		gsiPlugin,
 		terrariumPlugin,

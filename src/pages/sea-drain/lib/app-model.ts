@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import type { TerrainFileMeta } from './data/bin';
+import { loadDataset, type Dataset } from './data/dataset';
 import { readImageryVariants } from './data/imagery';
 import { buildGeometry, type Quality } from './terrain-geometry';
 import { ImageryModel } from './imagery-model';
@@ -11,7 +11,7 @@ import { Viewer } from './viewer';
 export type Status = TerrainStatus;
 
 type TerrainOptions = {
-	manifest: TerrainFileMeta;
+	manifest: Dataset;
 	grid: Int16Array;
 	quality: Quality;
 	smooth: boolean;
@@ -19,7 +19,7 @@ type TerrainOptions = {
 };
 
 type ApplyOptions = Omit<TerrainOptions, 'manifest' | 'grid'> & {
-	manifest: TerrainFileMeta | null;
+	manifest: Dataset | null;
 	grid: Int16Array | null;
 };
 
@@ -31,6 +31,7 @@ type ApplyOptions = Omit<TerrainOptions, 'manifest' | 'grid'> & {
 export class AppModel {
 	readonly terrain = new TerrainModel();
 	readonly imagery = new ImageryModel();
+	readonly dataset = signal<Dataset | null>(null);
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
@@ -43,6 +44,7 @@ export class AppModel {
 	#viewer: Viewer | null = null;
 	#texture: TextureController;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
+	#loadToken = 0;
 
 	constructor() {
 		this.#texture = new TextureController({
@@ -57,7 +59,8 @@ export class AppModel {
 	setTerrainSource(id: string): void {
 		if (id === this.terrain.selectedId.value) return;
 		this.terrain.setSource(id);
-		this.load();
+		const dataset = this.dataset.peek();
+		if (dataset) void this.terrain.load(dataset);
 	}
 
 	resetCamera(): void {
@@ -65,8 +68,21 @@ export class AppModel {
 	}
 
 	async load(): Promise<void> {
-		const manifest = await this.terrain.load();
-		if (manifest) this.imagery.setVariants(readImageryVariants(manifest));
+		const token = ++this.#loadToken;
+		this.terrain.status.value = 'loading';
+		this.terrain.error.value = null;
+		this.terrain.progress.value = 0;
+		try {
+			const dataset = this.dataset.peek() ?? await loadDataset();
+			if (token !== this.#loadToken) return;
+			this.dataset.value = dataset;
+			this.imagery.setVariants(readImageryVariants(dataset));
+			await this.terrain.load(dataset);
+		} catch (err) {
+			if (token !== this.#loadToken) return;
+			this.terrain.error.value = err instanceof Error ? err.message : String(err);
+			this.terrain.status.value = 'error';
+		}
 	}
 
 	subscribe(): () => void {
@@ -95,6 +111,7 @@ export class AppModel {
 
 		return () => {
 			dispose();
+			this.#loadToken++;
 			this.terrain.cancel();
 			this.#detach();
 		};
@@ -120,7 +137,7 @@ export class AppModel {
 		const viewer = this.#viewer;
 		if (!viewer) return;
 
-		const geometry = buildGeometry({ meta: manifest, heights: grid, quality, smooth, exaggeration });
+		const geometry = buildGeometry({ dataset: manifest, heights: grid, quality, smooth, exaggeration });
 
 		if (this.#mesh) {
 			this.#mesh.geometry.dispose();

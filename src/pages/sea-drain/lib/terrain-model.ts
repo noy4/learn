@@ -1,9 +1,6 @@
 import { signal } from '@preact/signals-react';
-import {
-	loadTerrainMeta,
-	loadTerrainVariant,
-	type TerrainFileMeta,
-} from './data/bin';
+import { loadTerrainVariant } from './data/bin';
+import type { Dataset } from './data/dataset';
 import type { Quality } from './terrain-geometry';
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -14,13 +11,12 @@ export class TerrainModel {
 	readonly smooth = signal(true);
 
 	readonly selectedId = signal('');
-	readonly manifest = signal<TerrainFileMeta | null>(null);
+	readonly manifest = signal<Dataset | null>(null);
 	readonly grid = signal<Int16Array | null>(null);
 	readonly status = signal<TerrainStatus>('idle');
 	readonly error = signal<string | null>(null);
 	readonly progress = signal(0);
 
-	#manifestFile: TerrainFileMeta | null = null;
 	#token = 0;
 
 	setExaggeration(value: number): void {
@@ -43,36 +39,31 @@ export class TerrainModel {
 		this.#token += 1;
 	}
 
-	async load(): Promise<TerrainFileMeta | null> {
+	async load(manifest: Dataset): Promise<void> {
 		const token = ++this.#token;
 		this.status.value = 'loading';
 		this.error.value = null;
 		this.progress.value = 0;
 
 		try {
-			const manifest = this.#manifestFile ?? (await loadTerrainMeta());
-			if (token !== this.#token) return null;
-			this.#manifestFile = manifest;
 			if (this.manifest.peek() !== manifest) this.grid.value = null;
 			this.manifest.value = manifest;
 
 			if (!this.selectedId.peek()) {
-				this.selectedId.value = manifest.elevation[0].id;
+				this.selectedId.value = manifest.elevation.items[0].id;
 			}
 
 			const data = await loadTerrainVariant(manifest, this.selectedId.peek(), '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});
-			if (token !== this.#token) return null;
+			if (token !== this.#token) return;
 
 			this.grid.value = data.heights;
 			this.status.value = 'ready';
-			return manifest;
 		} catch (err) {
-			if (token !== this.#token) return null;
+			if (token !== this.#token) return;
 			this.error.value = err instanceof Error ? err.message : String(err);
 			this.status.value = 'error';
-			return null;
 		}
 	}
 }

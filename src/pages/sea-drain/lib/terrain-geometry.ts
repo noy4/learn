@@ -1,21 +1,23 @@
 import * as THREE from 'three';
-import { metersPerUnit, sampleUV, type TerrainMeta } from '#lib/terrain';
+import { metersPerUnit, sampleUV } from '#lib/terrain';
+import type { Dataset } from './data/dataset';
 
 export type Quality = 128 | 256 | 512;
 
 export function buildGeometry({
-	meta,
+	dataset,
 	heights,
 	quality,
 	smooth,
 	exaggeration,
 }: {
-	meta: TerrainMeta;
+	dataset: Dataset;
 	heights: Int16Array;
 	quality: Quality;
 	smooth: boolean;
 	exaggeration: number;
 }): THREE.BufferGeometry {
+	const meta = { ...dataset.bounds, width: dataset.elevation.width, height: dataset.elevation.height };
 	const n = quality + 1;
 	const units = metersPerUnit(meta);
 	const lonSpan = meta.lon1 - meta.lon0;

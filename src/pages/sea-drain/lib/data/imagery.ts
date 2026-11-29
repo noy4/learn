@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { TerrainFileMeta } from './bin';
+import type { Dataset } from './dataset';
 
 /** 地形に貼れるテクスチャ 1 種。 */
 export interface ImageryVariant {
@@ -11,7 +11,7 @@ export interface ImageryVariant {
 }
 
 /** dataset.json のテクスチャ定義を検証して返す（未定義なら空配列）。 */
-export function readImageryVariants(meta: TerrainFileMeta): ImageryVariant[] {
+export function readImageryVariants(meta: Dataset): ImageryVariant[] {
 	const raw = meta.imagery;
 	if (!Array.isArray(raw)) return [];
 
