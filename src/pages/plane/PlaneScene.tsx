@@ -1,8 +1,8 @@
-import { useModel } from '../../lib/use-model';
-import { PlaneModel } from './plane-model';
+import { useModel } from '../../lib/use-model'
+import { PlaneModel } from './plane-model'
 
 export default function PlaneScene() {
-  const model = useModel(() => new PlaneModel());
+  const model = useModel(() => new PlaneModel())
 
   return (
     <div className="fixed inset-0">
@@ -23,5 +23,5 @@ export default function PlaneScene() {
         </label>
       </div>
     </div>
-  );
+  )
 }
