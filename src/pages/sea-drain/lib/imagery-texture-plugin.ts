@@ -1,35 +1,57 @@
 import * as THREE from 'three'
 import { loadImagery, type ImagerySourceEntry } from './data/imagery'
+import type { PluginContext } from './plugin-context'
 
 type TextureStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-type TextureControllerOptions = {
+type ImageryTexturePluginOptions = {
   onStatus: (status: TextureStatus) => void
-  requestRender: () => void
+}
+
+type ImageryTextureContext = Pick<PluginContext, 'viewer'> & {
+  material: THREE.MeshStandardMaterial
+  source: ImagerySourceEntry | null
 }
 
 export const BASE_TERRAIN_COLOR = '#6f8fa0'
 
-export class TextureController {
+export class ImageryTexturePlugin {
   #material: THREE.MeshStandardMaterial | null = null
   #texture: THREE.Texture | null = null
   #textureId = ''
   #token = 0
   #cache = new Map<string, THREE.Texture>()
   #onStatus: (status: TextureStatus) => void
-  #requestRender: () => void
+  #viewer: PluginContext['viewer'] | null = null
 
-  constructor({ onStatus, requestRender }: TextureControllerOptions) {
+  constructor({ onStatus }: ImageryTexturePluginOptions) {
     this.#onStatus = onStatus
-    this.#requestRender = requestRender
   }
 
-  setMaterial(material: THREE.MeshStandardMaterial): void {
+  update({ viewer, material, source }: ImageryTextureContext): void {
+    this.#viewer = viewer
     this.#material = material
     this.#setTexture(this.#texture)
+    this.#select(source)
   }
 
-  select(source: ImagerySourceEntry | null): void {
+  dispose(): void {
+    this.#token += 1
+    this.#textureId = ''
+    if (this.#material) {
+      this.#material.map = null
+      this.#material.color.set(BASE_TERRAIN_COLOR)
+      this.#material.needsUpdate = true
+    }
+    this.#material = null
+    this.#viewer = null
+    this.#texture = null
+    for (const texture of this.#cache.values()) texture.dispose()
+    this.#cache.clear()
+    this.#onStatus('idle')
+  }
+
+  #select(source: ImagerySourceEntry | null): void {
     const id = source?.id ?? ''
     if (id === this.#textureId) return
 
@@ -69,27 +91,12 @@ export class TextureController {
       })
   }
 
-  reset(): void {
-    this.#token += 1
-    this.#textureId = ''
-    if (this.#material) {
-      this.#material.map = null
-      this.#material.color.set(BASE_TERRAIN_COLOR)
-      this.#material.needsUpdate = true
-    }
-    this.#material = null
-    this.#texture = null
-    for (const texture of this.#cache.values()) texture.dispose()
-    this.#cache.clear()
-    this.#onStatus('idle')
-  }
-
   #setTexture(texture: THREE.Texture | null): void {
     this.#texture = texture
     if (!this.#material) return
     this.#material.map = texture
     this.#material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
     this.#material.needsUpdate = true
-    this.#requestRender()
+    this.#viewer?.requestRender()
   }
 }

@@ -2,10 +2,10 @@ import { computed, effect, signal } from '@preact/signals-react'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
+import { ImageryTexturePlugin } from './imagery-texture-plugin'
 import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
 import { TerrainPlugin } from './terrain-plugin'
-import { TextureController } from './texture-controller'
 import { Viewer } from './viewer'
 import { WaterSurfacePlugin } from './water-surface-plugin'
 
@@ -36,14 +36,13 @@ export class AppModel {
 
   #canvasEl: HTMLCanvasElement | null = null
   #viewer: Viewer | null = null
-  #texture: TextureController
+  #imageryTexture: ImageryTexturePlugin
 
   constructor() {
-    this.#texture = new TextureController({
+    this.#imageryTexture = new ImageryTexturePlugin({
       onStatus: (status) => {
         this.imagery.status.value = status
       },
-      requestRender: () => this.#viewer?.requestRender(),
     })
   }
 
@@ -100,7 +99,13 @@ export class AppModel {
         }
         this.terrainPlugin.update({ ...context, quality, smooth })
         const material = this.terrainPlugin.material
-        if (material) this.#texture.setMaterial(material)
+        if (material) {
+          this.#imageryTexture.update({
+            viewer: this.#viewer,
+            material,
+            source: this.imagery.selected.value ?? null,
+          })
+        }
         this.extremeMarkers.update(context)
       }
       const geometry = this.terrainPlugin.geometry
@@ -113,19 +118,7 @@ export class AppModel {
           seaLevel: this.seaDrain.seaLevel.value,
         })
       }
-      this.#applyImagery()
     })
-  }
-
-  #applyImagery(): void {
-    const id = this.imagery.selectedId.value
-    if (id === '') {
-      this.#texture.select(null)
-      return
-    }
-
-    const source = this.imagery.selected.value
-    if (source) this.#texture.select(source)
   }
 
   resetCamera(): void {
@@ -133,7 +126,7 @@ export class AppModel {
   }
 
   #detach(): void {
-    this.#texture.reset()
+    this.#imageryTexture.dispose()
     this.terrainPlugin.dispose()
     this.extremeMarkers.dispose()
     this.waterSurface.dispose()

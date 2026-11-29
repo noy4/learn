@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Dataset } from './data/dataset'
 import { buildGeometry, type Quality } from './terrain-geometry'
-import { BASE_TERRAIN_COLOR } from './texture-controller'
+import { BASE_TERRAIN_COLOR } from './imagery-texture-plugin'
 import type { PluginContext } from './plugin-context'
 
 export type TerrainOptions = {
