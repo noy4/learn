@@ -10,6 +10,19 @@ import { Viewer } from './viewer';
 
 export type Status = TerrainStatus;
 
+type TerrainOptions = {
+	manifest: TerrainFileMeta;
+	grid: Int16Array;
+	quality: Quality;
+	smooth: boolean;
+	exaggeration: number;
+};
+
+type ApplyOptions = Omit<TerrainOptions, 'manifest' | 'grid'> & {
+	manifest: TerrainFileMeta | null;
+	grid: Int16Array | null;
+};
+
 /**
  * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
  * データセット（GSI / Terrarium / 合成）を切り替えられる。
@@ -25,13 +38,7 @@ export class AppModel {
 		this.canvas.value = el;
 	};
 
-	#built: {
-		manifest: TerrainFileMeta;
-		quality: Quality;
-		exaggeration: number;
-		smooth: boolean;
-		heights: Int16Array;
-	} | null = null;
+	#built: TerrainOptions | null = null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
 	#texture: TextureController;
@@ -81,7 +88,7 @@ export class AppModel {
 					});
 				}
 			}
-			this.#apply(manifest, grid, quality, smooth, exaggeration);
+			this.#apply({ manifest, grid, quality, smooth, exaggeration });
 		});
 
 		this.load();
@@ -93,39 +100,27 @@ export class AppModel {
 		};
 	}
 
-	#apply(
-		manifest: TerrainFileMeta | null,
-		grid: Int16Array | null,
-		quality: Quality,
-		smooth: boolean,
-		exaggeration: number,
-	): void {
+	#apply({ manifest, grid, quality, smooth, exaggeration }: ApplyOptions): void {
 		const stale =
 			!this.#mesh ||
 			this.#built?.manifest !== manifest ||
 			this.#built?.quality !== quality ||
 			this.#built.exaggeration !== exaggeration ||
 			this.#built.smooth !== smooth ||
-			this.#built.heights !== grid;
+			this.#built.grid !== grid;
 
 		if (manifest && grid && this.#viewer && stale) {
-			this.#buildMesh(manifest, grid, quality, smooth, exaggeration);
+			this.#buildMesh({ manifest, grid, quality, smooth, exaggeration });
 		}
 		this.#syncTexture();
 		this.#viewer?.requestRender();
 	}
 
-	#buildMesh(
-		meta: TerrainFileMeta,
-		heights: Int16Array,
-		quality: Quality,
-		smooth: boolean,
-		exaggeration: number,
-	): void {
+	#buildMesh({ manifest, grid, quality, smooth, exaggeration }: TerrainOptions): void {
 		const viewer = this.#viewer;
 		if (!viewer) return;
 
-		const geometry = buildGeometry(meta, heights, quality, smooth, exaggeration);
+		const geometry = buildGeometry({ meta: manifest, heights: grid, quality, smooth, exaggeration });
 
 		if (this.#mesh) {
 			this.#mesh.geometry.dispose();
@@ -143,7 +138,7 @@ export class AppModel {
 			this.#texture.setMaterial(material);
 		}
 
-		this.#built = { manifest: meta, quality, exaggeration, smooth, heights };
+		this.#built = { manifest, grid, quality, exaggeration, smooth };
 	}
 
 	#syncTexture(): void {

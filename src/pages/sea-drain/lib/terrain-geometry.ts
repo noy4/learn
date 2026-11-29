@@ -3,13 +3,19 @@ import { metersPerUnit, sampleUV, type TerrainMeta } from '#lib/terrain';
 
 export type Quality = 128 | 256 | 512;
 
-export function buildGeometry(
-	meta: TerrainMeta,
-	heights: Int16Array,
-	quality: Quality,
-	smooth: boolean,
-	exaggeration: number,
-): THREE.BufferGeometry {
+export function buildGeometry({
+	meta,
+	heights,
+	quality,
+	smooth,
+	exaggeration,
+}: {
+	meta: TerrainMeta;
+	heights: Int16Array;
+	quality: Quality;
+	smooth: boolean;
+	exaggeration: number;
+}): THREE.BufferGeometry {
 	const n = quality + 1;
 	const units = metersPerUnit(meta);
 	const lonSpan = meta.lon1 - meta.lon0;
