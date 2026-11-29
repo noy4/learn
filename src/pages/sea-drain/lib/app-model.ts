@@ -92,33 +92,25 @@ export class AppModel {
         }
       }
       if (this.#viewer && dataset && heights) {
-        this.terrainPlugin.update({
+        const context = {
           viewer: this.#viewer,
           dataset,
           heights,
-          quality,
-          smooth,
           exaggeration,
-        })
+        }
+        this.terrainPlugin.update({ ...context, quality, smooth })
         const material = this.terrainPlugin.material
         if (material) this.#texture.setMaterial(material)
-      }
-      if (this.#viewer && dataset && heights) {
-        this.extremeMarkers.update({
-          viewer: this.#viewer,
-          dataset,
-          heights,
-          exaggeration,
-        })
+        this.extremeMarkers.update(context)
       }
       const geometry = this.terrainPlugin.geometry
       if (this.#viewer && geometry && dataset) {
         this.waterSurface.update({
           viewer: this.#viewer,
-          terrain: geometry,
           dataset,
-          seaLevel: this.seaDrain.seaLevel.value,
           exaggeration,
+          terrain: geometry,
+          seaLevel: this.seaDrain.seaLevel.value,
         })
       }
       this.#applyImagery()

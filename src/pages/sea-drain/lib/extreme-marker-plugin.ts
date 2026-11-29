@@ -1,15 +1,7 @@
 import { signal } from '@preact/signals-react'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import type { Dataset } from './data/dataset'
-import type { Viewer } from './viewer'
-
-type MarkerContext = {
-  viewer: Viewer
-  dataset: Dataset
-  heights: Int16Array
-  exaggeration: number
-}
+import type { PluginContext } from './plugin-context'
 
 export class ExtremeMarkerPlugin {
   readonly visible = signal(true)
@@ -20,7 +12,7 @@ export class ExtremeMarkerPlugin {
     this.visible.value = !this.visible.value
   }
 
-  update({ viewer, dataset, heights, exaggeration }: MarkerContext): void {
+  update({ viewer, dataset, heights, exaggeration }: PluginContext): void {
     let minIndex = 0
     let maxIndex = 0
     for (let i = 1; i < heights.length; i++) {

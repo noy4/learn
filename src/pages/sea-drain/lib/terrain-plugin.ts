@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Dataset } from './data/dataset'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { BASE_TERRAIN_COLOR } from './texture-controller'
-import type { Viewer } from './viewer'
+import type { PluginContext } from './plugin-context'
 
 export type TerrainOptions = {
   dataset: Dataset
@@ -12,9 +12,7 @@ export type TerrainOptions = {
   exaggeration: number
 }
 
-type TerrainContext = TerrainOptions & {
-  viewer: Viewer
-}
+type TerrainContext = PluginContext & Omit<TerrainOptions, 'dataset' | 'heights' | 'exaggeration'>
 
 export class TerrainPlugin {
   #built: TerrainOptions | null = null

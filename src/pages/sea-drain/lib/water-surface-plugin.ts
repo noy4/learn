@@ -1,14 +1,10 @@
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import type { Dataset } from './data/dataset'
-import type { Viewer } from './viewer'
+import type { PluginContext } from './plugin-context'
 
-type WaterSurfaceContext = {
-  viewer: Viewer
+type WaterSurfaceContext = Omit<PluginContext, 'heights'> & {
   terrain: THREE.BufferGeometry
-  dataset: Dataset
   seaLevel: number
-  exaggeration: number
 }
 
 export class WaterSurfacePlugin {
