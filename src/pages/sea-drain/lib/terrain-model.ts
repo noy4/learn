@@ -79,7 +79,7 @@ export class TerrainModel {
     this.progress.value = 0
 
     try {
-      const data = await loadElevationSource(elevation, source.id, '/data/', (ratio) => {
+      const data = await loadElevationSource(elevation, source, '/data/', (ratio) => {
         if (token === this.#token) this.progress.value = ratio
       })
       if (token !== this.#token) return

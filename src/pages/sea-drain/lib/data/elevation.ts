@@ -53,13 +53,10 @@ async function fetchBinary(
 /** 指定したソースの高さグリッドを取得する。 */
 export async function loadElevationSource(
   elevation: Elevation,
-  id: string,
+  source: ElevationSourceEntry,
   srcBase = '/data/',
   onProgress?: (ratio: number) => void,
 ): Promise<ElevationData> {
-  const source = elevation.items.find((item) => item.id === id)
-  if (!source) throw new Error(`未知のデータセット: ${id}`)
-
   const url = new URL(source.src, new URL(srcBase, window.location.href)).href
   const buffer = await fetchBinary(url, onProgress)
 
