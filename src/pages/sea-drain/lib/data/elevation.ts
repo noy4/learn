@@ -1,5 +1,7 @@
 import type { Dataset } from './dataset'
 
+export type Elevation = Dataset['elevation']
+
 /** 切り替え可能な標高データ 1 種。 */
 export interface ElevationSourceEntry {
   id: string
@@ -50,18 +52,18 @@ async function fetchBinary(
 
 /** 指定したソースの高さグリッドを取得する。 */
 export async function loadElevationSource(
-  dataset: Dataset,
+  elevation: Elevation,
   id: string,
   srcBase = '/data/',
   onProgress?: (ratio: number) => void,
 ): Promise<ElevationData> {
-  const source = dataset.elevation.items.find((item) => item.id === id)
+  const source = elevation.items.find((item) => item.id === id)
   if (!source) throw new Error(`未知のデータセット: ${id}`)
 
   const url = new URL(source.src, new URL(srcBase, window.location.href)).href
   const buffer = await fetchBinary(url, onProgress)
 
-  const expected = dataset.elevation.width * dataset.elevation.height * 2
+  const expected = elevation.width * elevation.height * 2
   if (buffer.byteLength !== expected) {
     throw new Error(`${source.src}: ${expected} bytes を期待、実際は ${buffer.byteLength}`)
   }

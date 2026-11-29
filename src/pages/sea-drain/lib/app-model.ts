@@ -64,8 +64,7 @@ export class AppModel {
   setTerrainSource(id: string): void {
     if (id === this.terrain.selectedId.value) return
     this.terrain.setSource(id)
-    const dataset = this.dataset.dataset.value
-    if (dataset) this.terrain.load(dataset)
+    this.terrain.load()
   }
 
   resetCamera(): void {
@@ -76,9 +75,9 @@ export class AppModel {
     const token = ++this.#loadToken
     const dataset = await this.dataset.load()
     if (!dataset || token !== this.#loadToken) return
-    this.terrain.setSources(dataset.elevation.items)
+    this.terrain.setElevation(dataset.elevation)
     this.imagery.setSources(dataset.imagery)
-    await this.terrain.load(dataset)
+    await this.terrain.load()
   }
 
   subscribe(): () => void {

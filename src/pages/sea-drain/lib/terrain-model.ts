@@ -1,6 +1,9 @@
 import { batch, computed, signal } from '@preact/signals-react'
-import { loadElevationSource, type ElevationSourceEntry } from './data/elevation'
-import type { Dataset } from './data/dataset'
+import {
+  loadElevationSource,
+  type Elevation,
+  type ElevationSourceEntry,
+} from './data/elevation'
 import type { Quality } from './terrain-geometry'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -10,8 +13,9 @@ export class TerrainModel {
   readonly quality = signal<Quality>(512)
   readonly smooth = signal(true)
 
+  readonly elevation = signal<Elevation | null>(null)
   readonly selectedId = signal('')
-  readonly sources = signal<ElevationSourceEntry[]>([])
+  readonly sources = computed(() => this.elevation.value?.items ?? [])
   readonly selected = computed(() => {
     const id = this.selectedId.value
     return id ? this.sources.value.find((source) => source.id === id) : undefined
@@ -39,11 +43,11 @@ export class TerrainModel {
     this.selectedId.value = id
   }
 
-  setSources(sources: ElevationSourceEntry[]): void {
+  setElevation(elevation: Elevation): void {
     batch(() => {
-      this.sources.value = sources
-      if (!sources.some((source) => source.id === this.selectedId.value)) {
-        this.selectedId.value = sources[0]?.id ?? ''
+      this.elevation.value = elevation
+      if (!elevation.items.some((source) => source.id === this.selectedId.value)) {
+        this.selectedId.value = elevation.items[0]?.id ?? ''
       }
     })
   }
@@ -52,14 +56,18 @@ export class TerrainModel {
     this.#token += 1
   }
 
-  async load(dataset: Dataset): Promise<void> {
+  async load(): Promise<void> {
+    const elevation = this.elevation.value
+    const source = this.selected.value
+    if (!elevation || !source) return
+
     const token = ++this.#token
     this.status.value = 'loading'
     this.error.value = null
     this.progress.value = 0
 
     try {
-      const data = await loadElevationSource(dataset, this.selectedId.value, '/data/', (ratio) => {
+      const data = await loadElevationSource(elevation, source.id, '/data/', (ratio) => {
         if (token === this.#token) this.progress.value = ratio
       })
       if (token !== this.#token) return
