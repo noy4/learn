@@ -26,7 +26,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
 				</span>
 			</div>
 			<div className="mt-2 flex flex-wrap gap-1.5">
-				{model.terrain.manifest.value?.variants.map((variant) => (
+				{model.terrain.manifest.value?.elevation.map((variant) => (
 					<SourceButton
 						key={variant.id}
 						active={variant.id === model.terrain.selectedId.value}

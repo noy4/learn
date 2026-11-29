@@ -3,7 +3,7 @@ import type { AppModel } from '../lib/app-model';
 
 export function Hud({ model }: { model: AppModel }) {
 	const manifest = model.terrain.manifest.value;
-	const variant = manifest?.variants.find((v) => v.id === model.terrain.selectedId.value);
+	const variant = manifest?.elevation.find((v) => v.id === model.terrain.selectedId.value);
 
 	return (
 		<HudRoot>

@@ -57,7 +57,7 @@ export class TerrainModel {
 			this.manifest.value = manifest;
 
 			if (!this.selectedId.peek()) {
-				this.selectedId.value = manifest.variants[0].id;
+				this.selectedId.value = manifest.elevation[0].id;
 			}
 
 			const data = await loadTerrainVariant(manifest, this.selectedId.peek(), '/data/', (ratio) => {

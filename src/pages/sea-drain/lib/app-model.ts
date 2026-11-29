@@ -26,7 +26,7 @@ type ApplyOptions = Omit<TerrainOptions, 'manifest' | 'grid'> & {
 /**
  * ビルド済みの広域標高グリッドを読み込んで表示するビュー。
  * データセット（GSI / Terrarium / 合成）を切り替えられる。
- * テクスチャ（空中写真など）は dataset.json の `textures` から選べる。
+ * テクスチャ（空中写真など）は dataset.json の `imagery` から選べる。
  */
 export class AppModel {
 	readonly terrain = new TerrainModel();

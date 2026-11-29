@@ -14,14 +14,18 @@ async function main() {
 	const prefix = `datasets/${runId}/`;
 	const runDir = new URL(prefix, outDir);
 	const elevation = await buildElevation(datasetConfig, runDir, cacheDir);
-	const textures = [];
+	const imagery = [];
 	for (const source of imagerySources) {
-		const texture = await buildImagery(datasetConfig, source, runDir, cacheDir);
-		textures.push({ ...texture, src: prefix + texture.src });
+		const image = await buildImagery(datasetConfig, source, runDir, cacheDir);
+		imagery.push({ ...image, src: prefix + image.src });
 	}
 
-	const variants = elevation.variants.map((variant) => ({ ...variant, src: prefix + variant.src }));
-	const dataset = { ...elevation, variants, textures };
+	const { variants, ...metadata } = elevation;
+	const dataset = {
+		...metadata,
+		elevation: variants.map((variant) => ({ ...variant, src: prefix + variant.src })),
+		imagery,
+	};
 	const temporaryPath = new URL(`dataset.${runId}.json.tmp`, outDir);
 	await writeFile(temporaryPath, `${JSON.stringify(dataset, null, 2)}\n`);
 	await rename(temporaryPath, new URL('dataset.json', outDir));

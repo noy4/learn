@@ -2,7 +2,7 @@ import type { AppModel } from '../lib/app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
 	const manifest = model.terrain.manifest.value;
-	const variant = manifest?.variants.find((item) => item.id === model.terrain.selectedId.value);
+	const variant = manifest?.elevation.find((item) => item.id === model.terrain.selectedId.value);
 	const terrainAttribution = variant?.attribution;
 	const imageryVariant = model.imagery.selectedId.value
 		? model.imagery.variants.value.find((item) => item.id === model.imagery.selectedId.value)

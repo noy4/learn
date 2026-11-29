@@ -15,7 +15,7 @@ export interface TerrainVariant {
 export type TerrainFileMeta = TerrainMeta & {
 	format: 'int16-le';
 	row0: 'north';
-	variants: TerrainVariant[];
+	elevation: TerrainVariant[];
 };
 
 export interface TerrainData {
@@ -64,8 +64,8 @@ export async function loadTerrainMeta(metaUrl = '/data/dataset.json'): Promise<T
 	if (meta.format !== 'int16-le' || meta.row0 !== 'north') {
 		throw new Error(`未対応の形式: ${meta.format ?? '?'} / ${meta.row0 ?? '?'}`);
 	}
-	if (!Array.isArray(meta.variants) || meta.variants.length === 0) {
-		throw new Error(`${metaUrl}: variants が空です`);
+	if (!Array.isArray(meta.elevation) || meta.elevation.length === 0) {
+		throw new Error(`${metaUrl}: elevation が空です`);
 	}
 	return meta;
 }
@@ -77,7 +77,7 @@ export async function loadTerrainVariant(
 	srcBase = '/data/',
 	onProgress?: (ratio: number) => void,
 ): Promise<TerrainData> {
-	const variant = meta.variants.find((v) => v.id === id);
+	const variant = meta.elevation.find((v) => v.id === id);
 	if (!variant) throw new Error(`未知のデータセット: ${id}`);
 
 	const url = new URL(variant.src, new URL(srcBase, window.location.href)).href;
