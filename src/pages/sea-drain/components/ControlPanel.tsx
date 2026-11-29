@@ -3,7 +3,7 @@ import type { AppModel } from '../lib/app-model';
 import { RangeSlider } from './Controls';
 
 export function ControlPanel({ model }: { model: AppModel }) {
-	const exaggeration = model.exaggeration.value;
+	const exaggeration = model.terrain.exaggeration.value;
 	const imageryOn = model.imagery.selectedId.value !== '';
 	const hasImagery = model.imagery.variants.value.length > 0;
 
@@ -18,7 +18,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
 				max={100}
 				step={1}
 				value={exaggeration}
-				onChange={(event) => model.setExaggeration(Number(event.currentTarget.value))}
+				onChange={(event) => model.terrain.setExaggeration(Number(event.currentTarget.value))}
 				aria-label="高さ誇張"
 			/>
 			{hasImagery && (

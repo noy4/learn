@@ -2,13 +2,12 @@ import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import type { TerrainFileMeta } from './data/bin';
 import { readImageryVariants } from './data/imagery';
-import { buildGeometry, type Quality as GeometryQuality } from './terrain-geometry';
+import { buildGeometry, type Quality } from './terrain-geometry';
 import { ImageryModel } from './imagery-model';
 import { TerrainModel, type TerrainStatus } from './terrain-model';
 import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller';
 import { Viewer } from './viewer';
 
-export type Quality = GeometryQuality;
 export type Status = TerrainStatus;
 
 /**
@@ -17,10 +16,6 @@ export type Status = TerrainStatus;
  * テクスチャ（空中写真など）は terrain.json の `textures` から選べる。
  */
 export class AppModel {
-	readonly exaggeration = signal(20);
-	readonly quality = signal<Quality>(512);
-	readonly smooth = signal(true);
-
 	readonly terrain = new TerrainModel();
 	readonly imagery = new ImageryModel();
 
@@ -51,18 +46,6 @@ export class AppModel {
 		});
 	}
 
-	setExaggeration(value: number): void {
-		this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)));
-	}
-
-	setQuality(value: Quality): void {
-		this.quality.value = value;
-	}
-
-	toggleSmooth(): void {
-		this.smooth.value = !this.smooth.value;
-	}
-
 	/** データセットを切り替える（同じ id なら何もしない）。 */
 	setTerrainSource(id: string): void {
 		if (id === this.terrain.selectedId.value) return;
@@ -82,9 +65,9 @@ export class AppModel {
 	subscribe(): () => void {
 		const dispose = effect(() => {
 			const canvas = this.canvas.value;
-			const exaggeration = this.exaggeration.value;
-			const quality = this.quality.value;
-			const smooth = this.smooth.value;
+			const exaggeration = this.terrain.exaggeration.value;
+			const quality = this.terrain.quality.value;
+			const smooth = this.terrain.smooth.value;
 			const manifest = this.terrain.manifest.value;
 			const grid = this.terrain.grid.value;
 

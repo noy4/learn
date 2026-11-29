@@ -4,10 +4,15 @@ import {
 	loadTerrainVariant,
 	type TerrainFileMeta,
 } from './data/bin';
+import type { Quality } from './terrain-geometry';
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export class TerrainModel {
+	readonly exaggeration = signal(20);
+	readonly quality = signal<Quality>(512);
+	readonly smooth = signal(true);
+
 	readonly selectedId = signal('terrarium');
 	readonly manifest = signal<TerrainFileMeta | null>(null);
 	readonly grid = signal<Int16Array | null>(null);
@@ -17,6 +22,18 @@ export class TerrainModel {
 
 	#manifestFile: TerrainFileMeta | null = null;
 	#token = 0;
+
+	setExaggeration(value: number): void {
+		this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)));
+	}
+
+	setQuality(value: Quality): void {
+		this.quality.value = value;
+	}
+
+	toggleSmooth(): void {
+		this.smooth.value = !this.smooth.value;
+	}
 
 	setSource(id: string): void {
 		this.selectedId.value = id;
