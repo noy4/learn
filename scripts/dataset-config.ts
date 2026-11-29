@@ -16,6 +16,12 @@ export type DatasetConfig = {
 	imagery: { zoom: number; grid: number };
 };
 
+export type DatasetContext = {
+	config: DatasetConfig;
+	runDir: URL;
+	prefix: string;
+};
+
 export const datasetConfig: DatasetConfig = {
 	outDir: new URL('../public/data/', import.meta.url),
 	cacheDir: new URL('../.cache/', import.meta.url),

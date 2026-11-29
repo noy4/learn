@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import type { DatasetConfig } from '../dataset-config.ts';
+import type { DatasetContext } from '../dataset-config.ts';
 import { decodePng } from './decode-png.ts';
 import { fetchTile } from './fetch-tile.ts';
 import { latToTileY, lonToTileX } from './tile-coordinates.ts';
@@ -7,7 +7,7 @@ import { latToTileY, lonToTileX } from './tile-coordinates.ts';
 const TILE = 256;
 const CONCURRENCY = 8;
 
-export async function buildElevation(config: DatasetConfig, outDir: URL, prefix: string) {
+export async function buildElevation({ config, runDir, prefix }: DatasetContext) {
 	const { bounds, elevation, cacheDir } = config;
 	const { zoom, grid, outputs } = elevation;
 	const sources = config.plugins.flatMap((plugin) => plugin.elevation ?? []);
@@ -71,7 +71,7 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, prefix:
 		if (done % 100 === 0 || done === keys.length) console.log(`  ${done}/${keys.length}`);
 	}
 
-	await mkdir(outDir, { recursive: true });
+	await mkdir(runDir, { recursive: true });
 	const result = [];
 	for (const output of outputs) {
 		const indices = output.sources.map((id) => sources.findIndex((source) => source.id === id));
@@ -92,7 +92,7 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, prefix:
 			max = Math.max(max, height);
 		}
 		const src = `${output.id}.bin`;
-		await writeFile(new URL(src, outDir), bin);
+		await writeFile(new URL(src, runDir), bin);
 		result.push({
 			id: output.id,
 			label: output.label,
