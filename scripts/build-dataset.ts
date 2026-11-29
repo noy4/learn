@@ -10,9 +10,6 @@ const cacheDir = new URL('../.cache/', import.meta.url);
 async function main() {
 	const imagerySources = datasetConfig.plugins.flatMap((plugin) => plugin.imagery ?? []);
 
-	const variantIds = datasetConfig.elevation.variants.map((variant) => variant.id);
-	if (!variantIds.includes(datasetConfig.elevation.default)) throw new Error('unknown default elevation variant');
-
 	const runId = randomUUID();
 	const prefix = `datasets/${runId}/`;
 	const runDir = new URL(prefix, outDir);
@@ -24,7 +21,7 @@ async function main() {
 	}
 
 	const variants = elevation.variants.map((variant) => ({ ...variant, src: prefix + variant.src }));
-	const dataset = { ...elevation, variants, generatedAt: new Date().toISOString(), textures };
+	const dataset = { ...elevation, variants, textures };
 	const temporaryPath = new URL(`dataset.${runId}.json.tmp`, outDir);
 	await writeFile(temporaryPath, `${JSON.stringify(dataset, null, 2)}\n`);
 	await rename(temporaryPath, new URL('dataset.json', outDir));

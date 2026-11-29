@@ -71,8 +71,6 @@ export async function buildImagery(
 		id: source.id,
 		label: source.label,
 		src,
-		zoom,
-		projection: 'equirectangular',
 		attribution: source.attribution,
 	};
 }

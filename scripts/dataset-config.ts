@@ -10,23 +10,25 @@ export type DatasetConfig = {
 		zoom: number;
 		grid: number;
 		variants: { id: string; label: string; sources: string[] }[];
-		default: string;
 	};
 	imagery: { zoom: number; grid: number };
 };
 
 export const datasetConfig: DatasetConfig = {
-	plugins: [gsiPlugin, terrariumPlugin, esriPlugin],
+	plugins: [
+		gsiPlugin,
+		terrariumPlugin,
+		esriPlugin,
+	],
 	bounds: { lon0: 127, lon1: 147, lat0: 26, lat1: 46 },
 	elevation: {
 		zoom: 9,
 		grid: 4096,
 		variants: [
-			{ id: 'gsi', label: 'GSI', sources: ['gsi'] },
 			{ id: 'terrarium', label: 'Terrarium', sources: ['terrarium'] },
+			{ id: 'gsi', label: 'GSI', sources: ['gsi'] },
 			{ id: 'merged', label: '合成', sources: ['gsi', 'terrarium'] },
 		],
-		default: 'merged',
 	},
 	imagery: { zoom: 9, grid: 8192 },
 };

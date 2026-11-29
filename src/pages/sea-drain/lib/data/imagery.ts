@@ -1,18 +1,16 @@
 import * as THREE from 'three';
 import type { TerrainFileMeta } from './bin';
 
-/** 地形に貼れるテクスチャ 1 種。scripts/build-imagery.mjs が terrain.json に追記する。 */
+/** 地形に貼れるテクスチャ 1 種。 */
 export interface ImageryVariant {
 	id: string;
 	label: string;
-	/** terrain.json からの相対パス。 */
+	/** /data/ からの相対パス。 */
 	src: string;
-	/** 元タイルのズームレベル。 */
-	zoom?: number;
 	attribution?: string;
 }
 
-/** terrain.json に乗ってくるテクスチャ定義を検証して返す（未定義なら空配列）。 */
+/** dataset.json のテクスチャ定義を検証して返す（未定義なら空配列）。 */
 export function readImageryVariants(meta: TerrainFileMeta): ImageryVariant[] {
 	const raw = (meta as TerrainFileMeta & { textures?: unknown }).textures;
 	if (!Array.isArray(raw)) return [];

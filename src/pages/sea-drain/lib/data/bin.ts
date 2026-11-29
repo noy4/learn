@@ -16,11 +16,7 @@ export interface TerrainVariant {
 export type TerrainFileMeta = TerrainMeta & {
 	format: 'int16-le';
 	row0: 'north';
-	zoom?: number;
-	sources?: string[];
 	variants: TerrainVariant[];
-	default?: string;
-	generatedAt?: string;
 };
 
 export interface TerrainData {

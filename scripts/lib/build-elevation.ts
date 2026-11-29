@@ -113,9 +113,6 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 		H: grid,
 		format: 'int16-le',
 		row0: 'north',
-		zoom,
-		sources: sources.map((source) => source.attribution),
 		variants: output,
-		default: elevation.default,
 	};
 }

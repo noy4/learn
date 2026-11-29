@@ -13,7 +13,7 @@ export class TerrainModel {
 	readonly quality = signal<Quality>(512);
 	readonly smooth = signal(true);
 
-	readonly selectedId = signal('terrarium');
+	readonly selectedId = signal('');
 	readonly manifest = signal<TerrainFileMeta | null>(null);
 	readonly grid = signal<Int16Array | null>(null);
 	readonly status = signal<TerrainStatus>('idle');
@@ -57,7 +57,7 @@ export class TerrainModel {
 			this.manifest.value = manifest;
 
 			if (!this.selectedId.peek()) {
-				this.selectedId.value = manifest.default ?? manifest.variants[0].id;
+				this.selectedId.value = manifest.variants[0].id;
 			}
 
 			const data = await loadTerrainVariant(manifest, this.selectedId.peek(), '/data/', (ratio) => {

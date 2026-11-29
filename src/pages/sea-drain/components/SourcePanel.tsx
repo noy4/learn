@@ -56,7 +56,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
 								key={variant.id}
 								active={variant.id === model.imagery.selectedId.value}
 								onClick={() => model.imagery.select(variant.id)}
-								title={variant.zoom ? `${variant.label} (z${variant.zoom})` : variant.label}
+								title={variant.label}
 							>
 								{variant.label}
 							</SourceButton>
