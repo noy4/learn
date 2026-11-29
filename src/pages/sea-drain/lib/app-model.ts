@@ -57,17 +57,6 @@ export class AppModel {
     })
   }
 
-  resetCamera(): void {
-    this.#viewer?.resetCamera()
-  }
-
-  async load(): Promise<void> {
-    const dataset = await this.dataset.load()
-    if (!dataset) return
-    this.terrain.setElevation(dataset.elevation)
-    this.imagery.setSources(dataset.imagery)
-  }
-
   subscribe(): () => void {
     const disposers = [
       this.#syncView(),
@@ -80,6 +69,13 @@ export class AppModel {
       this.dataset.cancel()
       this.#detach()
     }
+  }
+
+  async load(): Promise<void> {
+    const dataset = await this.dataset.load()
+    if (!dataset) return
+    this.terrain.setElevation(dataset.elevation)
+    this.imagery.setSources(dataset.imagery)
   }
 
   #syncView(): () => void {
@@ -154,6 +150,10 @@ export class AppModel {
 
     const source = this.imagery.selected.value
     if (source) this.#texture.select(source)
+  }
+
+  resetCamera(): void {
+    this.#viewer?.resetCamera()
   }
 
   #detach(): void {
