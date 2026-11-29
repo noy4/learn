@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { cn } from 'cn'
+import IconImage from '~icons/lucide/image'
+import IconMapPin from '~icons/lucide/map-pin'
 import IconPause from '~icons/mdi/pause'
 import IconPlay from '~icons/mdi/play'
 import type { AppModel } from '../lib/app-model'
@@ -58,22 +61,24 @@ export function ControlPanel({ model }: { model: AppModel }) {
           aria-label="高さ誇張"
         />
       </div>
-      {hasImagery && (
-        <div className="mt-2.5 flex justify-end">
-          <button
-            type="button"
-            aria-pressed={imageryOn}
+      <div className="mt-2.5 flex gap-2">
+        {hasImagery && (
+          <ToggleButton
+            active={imageryOn}
             onClick={() => model.imagery.toggle()}
-            className={
-              imageryOn
-                ? 'cursor-pointer rounded-sm border border-accent bg-accent px-2 py-1 text-sm text-on-accent'
-                : 'cursor-pointer rounded-sm border bg-transparent px-2 py-1 text-sm text-text hover:border-accent hover:text-accent'
-            }
           >
+            <IconImage className="size-3.5" />
             写真表示
-          </button>
-        </div>
-      )}
+          </ToggleButton>
+        )}
+        <ToggleButton
+          active={model.seaDrain.markersVisible.value}
+          onClick={() => model.seaDrain.toggleMarkers()}
+        >
+          <IconMapPin className="size-3.5" />
+          マーカー表示
+        </ToggleButton>
+      </div>
     </PanelRoot>
   )
 }
@@ -91,5 +96,26 @@ function PanelRoot({ children }: { children: ReactNode }) {
 function Row({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2.5 text-sm text-muted">{children}</div>
+  )
+}
+
+function ToggleButton({
+  active,
+  className,
+  ...props
+}: ComponentProps<'button'> & { active: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={cn(
+        'flex cursor-pointer items-center gap-1.5 rounded-sm border px-2 py-1 text-sm',
+        active
+          ? 'border-accent bg-accent text-on-accent'
+          : 'bg-transparent text-text hover:border-accent hover:text-accent',
+        className,
+      )}
+      {...props}
+    />
   )
 }
