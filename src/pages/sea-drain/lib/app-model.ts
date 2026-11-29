@@ -55,7 +55,6 @@ export class AppModel {
 		});
 	}
 
-	/** データセットを切り替える（同じ id なら何もしない）。 */
 	setTerrainSource(id: string): void {
 		if (id === this.terrain.selectedId.value) return;
 		this.terrain.setSource(id);
@@ -152,13 +151,12 @@ export class AppModel {
 		const id = this.imagery.selectedId.value;
 		if (id === this.#texture.selectedId) return;
 		if (id === '') {
-			this.#texture.select('');
+			this.#texture.select(null);
 			return;
 		}
 
-		const sources = this.imagery.sources.value;
-		if (sources.length === 0) return;
-		this.#texture.select(id, sources.find((source) => source.id === id));
+		const source = this.imagery.sources.value.find((source) => source.id === id);
+		if (source) this.#texture.select(source);
 	}
 
 	#detach(): void {

@@ -19,7 +19,7 @@ export class ImageryModel {
 	}
 
 	select(id: string): void {
-		if (id === this.selectedId.value) return;
+		if (id && !this.sources.value.some((source) => source.id === id)) return;
 		if (id) this.#lastSelectedId = id;
 		this.selectedId.value = id;
 	}

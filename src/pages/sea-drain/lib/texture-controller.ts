@@ -33,10 +33,11 @@ export class TextureController {
 		this.#setTexture(this.#texture);
 	}
 
-	select(id: string, source?: ImagerySourceEntry): void {
+	select(source: ImagerySourceEntry | null): void {
+		const id = source?.id ?? '';
 		if (id === this.#textureId) return;
 
-		if (id === '') {
+		if (!source) {
 			this.#textureId = '';
 			this.#token += 1;
 			this.#setTexture(null);
@@ -46,12 +47,6 @@ export class TextureController {
 
 		const token = ++this.#token;
 		this.#textureId = id;
-
-		if (!source) {
-			this.#setTexture(null);
-			this.#onStatus('error');
-			return;
-		}
 
 		const cached = this.#cache.get(id);
 		if (cached) {
