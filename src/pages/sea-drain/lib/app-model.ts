@@ -4,11 +4,9 @@ import type { Dataset } from './data/dataset'
 import { DatasetModel } from './dataset-model'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { ImageryModel } from './imagery-model'
-import { TerrainModel, type TerrainStatus } from './terrain-model'
+import { TerrainModel } from './terrain-model'
 import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller'
 import { Viewer } from './viewer'
-
-export type Status = TerrainStatus
 
 type TerrainOptions = {
   dataset: Dataset
@@ -33,11 +31,10 @@ export class AppModel {
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
 
-  readonly attributions = computed(() =>
-    [this.terrain.selected.value?.attribution, this.imagery.selected.value?.attribution].filter(
-      (v): v is string => Boolean(v),
-    ),
-  )
+  readonly attributions = computed(() => [
+    this.terrain.selected.value?.attribution,
+    this.imagery.selected.value?.attribution
+  ].filter((v): v is string => Boolean(v)))
 
   readonly canvas = signal<HTMLCanvasElement | null>(null)
 
@@ -61,12 +58,6 @@ export class AppModel {
     })
   }
 
-  setTerrainSource(id: string): void {
-    if (id === this.terrain.selectedId.value) return
-    this.terrain.setSource(id)
-    this.terrain.load()
-  }
-
   resetCamera(): void {
     this.#viewer?.resetCamera()
   }
@@ -77,11 +68,25 @@ export class AppModel {
     if (!dataset || token !== this.#loadToken) return
     this.terrain.setElevation(dataset.elevation)
     this.imagery.setSources(dataset.imagery)
-    await this.terrain.load()
   }
 
   subscribe(): () => void {
-    const dispose = effect(() => {
+    const disposers = [
+      this.#syncView(),
+      this.terrain.subscribe(),
+    ]
+    this.load()
+
+    return () => {
+      disposers.forEach((fn) => fn())
+      this.#loadToken++
+      this.dataset.cancel()
+      this.#detach()
+    }
+  }
+
+  #syncView(): () => void {
+    return effect(() => {
       const canvas = this.canvas.value
       const exaggeration = this.terrain.exaggeration.value
       const quality = this.terrain.quality.value
@@ -101,16 +106,6 @@ export class AppModel {
       this.#applyTerrain({ dataset, heights, quality, smooth, exaggeration })
       this.#applyImagery()
     })
-
-    this.load()
-
-    return () => {
-      dispose()
-      this.#loadToken++
-      this.dataset.cancel()
-      this.terrain.cancel()
-      this.#detach()
-    }
   }
 
   #applyTerrain({ dataset, heights, quality, smooth, exaggeration }: ApplyOptions): void {

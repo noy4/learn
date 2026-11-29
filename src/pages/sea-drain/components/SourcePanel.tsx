@@ -30,7 +30,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
           <SourceButton
             key={source.id}
             active={source.id === model.terrain.selectedId.value}
-            onClick={() => model.setTerrainSource(source.id)}
+            onClick={() => model.terrain.setSource(source.id)}
             disabled={model.terrain.status.value !== 'ready'}
           >
             {source.label}

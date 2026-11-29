@@ -1,4 +1,4 @@
-import { batch, computed, signal } from '@preact/signals-react'
+import { batch, computed, effect, signal } from '@preact/signals-react'
 import {
   loadElevationSource,
   type Elevation,
@@ -50,6 +50,18 @@ export class TerrainModel {
         this.selectedId.value = elevation.items[0]?.id ?? ''
       }
     })
+  }
+
+  subscribe(): () => void {
+    const dispose = effect(() => {
+      const elevation = this.elevation.value
+      const source = this.selected.value
+      if (elevation && source) this.load()
+    })
+    return () => {
+      dispose()
+      this.cancel()
+    }
   }
 
   cancel(): void {
