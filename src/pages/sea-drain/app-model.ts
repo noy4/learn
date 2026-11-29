@@ -6,14 +6,13 @@ import {
 	type TerrainFileMeta,
 	type TerrainVariant,
 } from './data/bin';
-import { loadImagery, readImageryVariants, type ImageryVariant } from './data/imagery';
+import { readImageryVariants, type ImageryVariant } from './data/imagery';
 import { buildGeometry, type Quality as GeometryQuality } from './terrain-geometry';
+import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller';
 import { Viewer } from './viewer';
 
 export type Quality = GeometryQuality;
 export type Status = 'idle' | 'loading' | 'ready' | 'error';
-
-const COLOR = '#6f8fa0';
 
 /**
  * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
@@ -23,20 +22,16 @@ const COLOR = '#6f8fa0';
 export class AppModel {
 	readonly exaggeration = signal(20);
 	readonly quality = signal<Quality>(512);
-	/** 単セルノイズを抑える 3×3 メディアン。 */
 	readonly smooth = signal(true);
 
 	readonly status = signal<Status>('idle');
 	readonly error = signal<string | null>(null);
-	/** 読み込み中タイルの進捗 0..1 */
 	readonly progress = signal(0);
 
-	/** 選択中のデータセット id。 */
 	readonly source = signal('terrarium');
 	readonly variants = signal<TerrainVariant[]>([]);
 	readonly meta = signal<TerrainFileMeta | null>(null);
 
-	/** 選択中のテクスチャ id。'' は単色。 */
 	readonly imagery = signal('esri-imagery');
 	readonly imageryVariants = signal<ImageryVariant[]>([]);
 	readonly imageryStatus = signal<Status>('idle');
@@ -52,15 +47,20 @@ export class AppModel {
 		null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
+	#texture: TextureController;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
 	#metaFile: TerrainFileMeta | null = null;
 	#token = 0;
-
-	#texture: THREE.Texture | null = null;
-	#textureId = '';
-	#textureToken = 0;
-	#textureCache = new Map<string, THREE.Texture>();
 	#lastImagery = 'esri-imagery';
+
+	constructor() {
+		this.#texture = new TextureController({
+			onStatus: (status) => {
+				this.imageryStatus.value = status;
+			},
+			requestRender: () => this.#viewer?.requestRender(),
+		});
+	}
 
 	setExaggeration(value: number): void {
 		this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)));
@@ -86,7 +86,7 @@ export class AppModel {
 		if (id === this.imagery.value) return;
 		if (id) this.#lastImagery = id;
 		this.imagery.value = id;
-		this.#applyTexture();
+		this.#syncTexture();
 	}
 
 	toggleImagery(): void {
@@ -127,7 +127,7 @@ export class AppModel {
 
 			this.meta.value = meta;
 
-			// #terrain を立てると effect が #applyTexture まで走るため、先に variants を用意する。
+			// #terrain を立てると effect が #syncTexture まで走るため、先に variants を用意する。
 			const textures = readImageryVariants(meta);
 			this.imageryVariants.value = textures;
 			if (this.imagery.peek() && !textures.some((t) => t.id === this.imagery.peek())) {
@@ -188,7 +188,7 @@ export class AppModel {
 		if (terrain && this.#viewer && stale) {
 			this.#buildMesh(terrain.meta, terrain.heights, quality, smooth, exaggeration);
 		}
-		if (this.imagery.peek() !== this.#textureId) this.#applyTexture();
+		this.#syncTexture();
 		this.#viewer?.requestRender();
 	}
 
@@ -209,7 +209,7 @@ export class AppModel {
 			this.#mesh.geometry = geometry;
 		} else {
 			const material = new THREE.MeshStandardMaterial({
-				color: COLOR,
+				color: BASE_TERRAIN_COLOR,
 				roughness: 0.9,
 				metalness: 0,
 				side: THREE.DoubleSide,
@@ -217,87 +217,33 @@ export class AppModel {
 			const mesh = new THREE.Mesh(geometry, material);
 			this.#mesh = mesh;
 			viewer.scene.add(mesh);
-			if (this.#texture) this.#setTexture(this.#texture);
+			this.#texture.setMaterial(material);
 		}
 
 		this.#built = { quality, exaggeration, smooth, heights };
 	}
 
-	/** imagery signal に合わせてマテリアルの map を差し替える。 */
-	#applyTexture(): void {
-		const id = this.imagery.value;
-
+	#syncTexture(): void {
+		const id = this.imagery.peek();
+		if (id === this.#texture.selectedId) return;
 		if (id === '') {
-			this.#textureId = id;
-			this.#textureToken += 1;
-			this.#setTexture(null);
-			this.imageryStatus.value = 'idle';
+			this.#texture.select('');
 			return;
 		}
 
-		const variant = this.imageryVariants.peek().find((t) => t.id === id);
-		if (!variant) {
-			// terrain ロード前は variants が空。#textureId を確定させずに置き、
-			// ロード完了で #terrain が立ったときの #apply に再試行させる。
-			if (this.imageryVariants.peek().length === 0) return;
-			this.#textureId = id;
-			this.#textureToken += 1;
-			this.#setTexture(null);
-			this.imageryStatus.value = 'error';
-			return;
-		}
-
-		const token = ++this.#textureToken;
-		this.#textureId = id;
-
-		const cached = this.#textureCache.get(id);
-		if (cached) {
-			this.#setTexture(cached);
-			this.imageryStatus.value = 'ready';
-			return;
-		}
-
-		// 先に単色へ戻しておき、読込後に差し替える。
-		this.#setTexture(null);
-		this.imageryStatus.value = 'loading';
-		loadImagery(variant)
-			.then((texture) => {
-				if (token !== this.#textureToken) {
-					texture.dispose();
-					return;
-				}
-				this.#textureCache.set(id, texture);
-				this.#setTexture(texture);
-				this.imageryStatus.value = 'ready';
-			})
-			.catch(() => {
-				if (token !== this.#textureToken) return;
-				this.imageryStatus.value = 'error';
-			});
-	}
-
-	#setTexture(texture: THREE.Texture | null): void {
-		this.#texture = texture;
-		if (!this.#mesh) return;
-		const material = this.#mesh.material;
-		material.map = texture;
-		material.color.set(texture ? '#ffffff' : COLOR);
-		material.needsUpdate = true;
-		this.#viewer?.requestRender();
+		const variants = this.imageryVariants.peek();
+		if (variants.length === 0) return;
+		this.#texture.select(id, variants.find((variant) => variant.id === id));
 	}
 
 	#detach(): void {
+		this.#texture.reset();
 		if (this.#mesh && this.#viewer) {
 			this.#viewer.scene.remove(this.#mesh);
 			this.#mesh.geometry.dispose();
 			this.#mesh.material.dispose();
 			this.#mesh = null;
 		}
-		for (const texture of this.#textureCache.values()) texture.dispose();
-		this.#textureCache.clear();
-		this.#texture = null;
-		this.#textureId = '';
-		this.#textureToken += 1;
 		this.#built = null;
 
 		this.#viewer?.dispose();
