@@ -1,12 +1,7 @@
 import type { AppModel } from '../lib/app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
-	const terrainSource = model.terrain.selected.value;
-	const imagerySource = model.imagery.selected.value;
-	const attributions = [
-		terrainSource?.attribution,
-		imagerySource?.attribution,
-	].filter(Boolean);
+	const attributions = model.attributions.value;
 
 	if (attributions.length === 0) return null;
 

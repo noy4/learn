@@ -1,4 +1,4 @@
-import { effect, signal } from '@preact/signals-react';
+import { computed, effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import type { Dataset } from './data/dataset';
 import { DatasetModel } from './dataset-model';
@@ -32,6 +32,11 @@ export class AppModel {
 	readonly dataset = new DatasetModel();
 	readonly terrain = new TerrainModel();
 	readonly imagery = new ImageryModel();
+
+	readonly attributions = computed(() => [
+		this.terrain.selected.value?.attribution,
+		this.imagery.selected.value?.attribution,
+	].filter((v): v is string => Boolean(v)));
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
