@@ -20,10 +20,10 @@ async function main() {
 		imagery.push({ ...image, src: prefix + image.src });
 	}
 
-	const { variants, ...metadata } = elevation;
+	const { outputs, ...metadata } = elevation;
 	const dataset = {
 		...metadata,
-		elevation: variants.map((variant) => ({ ...variant, src: prefix + variant.src })),
+		elevation: outputs.map((output) => ({ ...output, src: prefix + output.src })),
 		imagery,
 	};
 	const temporaryPath = new URL(`dataset.${runId}.json.tmp`, outDir);

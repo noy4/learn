@@ -9,11 +9,11 @@ const CONCURRENCY = 8;
 
 export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDir: URL) {
 	const { bounds, elevation } = config;
-	const { zoom, grid, variants } = elevation;
+	const { zoom, grid, outputs } = elevation;
 	const sources = config.plugins.flatMap((plugin) => plugin.elevation ?? []);
 	const sourceIds = new Set(sources.map((source) => source.id));
-	for (const variant of variants) {
-		for (const id of variant.sources) {
+	for (const output of outputs) {
+		for (const id of output.sources) {
 			if (!sourceIds.has(id)) throw new Error(`unknown elevation source: ${id}`);
 		}
 	}
@@ -72,9 +72,9 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 	}
 
 	await mkdir(outDir, { recursive: true });
-	const output = [];
-	for (const variant of variants) {
-		const indices = variant.sources.map((id) => sources.findIndex((source) => source.id === id));
+	const result = [];
+	for (const output of outputs) {
+		const indices = output.sources.map((id) => sources.findIndex((source) => source.id === id));
 		const bin = Buffer.alloc(cells * 2);
 		let min = Infinity;
 		let max = -Infinity;
@@ -91,11 +91,11 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 			min = Math.min(min, height);
 			max = Math.max(max, height);
 		}
-		const src = `${variant.id}.bin`;
+		const src = `${output.id}.bin`;
 		await writeFile(new URL(src, outDir), bin);
-		output.push({
-			id: variant.id,
-			label: variant.label,
+		result.push({
+			id: output.id,
+			label: output.label,
 			src,
 			min,
 			max,
@@ -110,6 +110,6 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 		H: grid,
 		format: 'int16-le',
 		row0: 'north',
-		variants: output,
+		outputs: result,
 	};
 }

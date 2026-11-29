@@ -9,7 +9,7 @@ export type DatasetConfig = {
 	elevation: {
 		zoom: number;
 		grid: number;
-		variants: { id: string; label: string; sources: string[] }[];
+		outputs: { id: string; label: string; sources: string[] }[];
 	};
 	imagery: { zoom: number; grid: number };
 };
@@ -24,7 +24,7 @@ export const datasetConfig: DatasetConfig = {
 	elevation: {
 		zoom: 9,
 		grid: 4096,
-		variants: [
+		outputs: [
 			{ id: 'terrarium', label: 'Terrarium', sources: ['terrarium'] },
 			{ id: 'gsi', label: 'GSI', sources: ['gsi'] },
 			{ id: 'merged', label: '合成', sources: ['gsi', 'terrarium'] },
