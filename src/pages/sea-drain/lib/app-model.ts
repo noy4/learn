@@ -6,7 +6,7 @@ import { ImageryTexturePlugin } from './imagery-texture-plugin'
 import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
 import { TerrainPlugin } from './terrain-plugin'
-import { Viewer } from './viewer'
+import { ViewerSession } from './viewer-session'
 import { WaterSurfacePlugin } from './water-surface-plugin'
 
 const INITIAL_VIEW = {
@@ -27,6 +27,7 @@ export class AppModel {
   readonly extremeMarkers = new ExtremeMarkerPlugin()
   readonly terrainPlugin = new TerrainPlugin()
   readonly waterSurface = new WaterSurfacePlugin()
+  readonly viewerSession = new ViewerSession({ view: INITIAL_VIEW })
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -39,8 +40,6 @@ export class AppModel {
     this.canvas.value = el
   }
 
-  #canvasEl: HTMLCanvasElement | null = null
-  #viewer: Viewer | null = null
   #imageryTexture: ImageryTexturePlugin
 
   constructor() {
@@ -86,16 +85,12 @@ export class AppModel {
       this.seaDrain.seaLevel.value
       this.extremeMarkers.visible.value
 
-      if (canvas !== this.#canvasEl) {
-        this.#detach()
-        if (canvas) {
-          this.#canvasEl = canvas
-          this.#viewer = new Viewer(canvas, { view: INITIAL_VIEW })
-        }
-      }
-      if (this.#viewer && dataset && heights) {
+      if (this.viewerSession.setCanvas(canvas))
+        this.#disposePlugins()
+      const viewer = this.viewerSession.viewer
+      if (viewer && dataset && heights) {
         const context = {
-          viewer: this.#viewer,
+          viewer,
           dataset,
           heights,
           exaggeration,
@@ -104,7 +99,7 @@ export class AppModel {
         const material = this.terrainPlugin.material
         if (material) {
           this.#imageryTexture.update({
-            viewer: this.#viewer,
+            viewer,
             material,
             source: this.imagery.selected.value ?? null,
           })
@@ -112,9 +107,9 @@ export class AppModel {
         this.extremeMarkers.update(context)
       }
       const geometry = this.terrainPlugin.geometry
-      if (this.#viewer && geometry && dataset) {
+      if (viewer && geometry && dataset) {
         this.waterSurface.update({
-          viewer: this.#viewer,
+          viewer,
           dataset,
           exaggeration,
           terrain: geometry,
@@ -124,18 +119,15 @@ export class AppModel {
     })
   }
 
-  resetCamera(): void {
-    this.#viewer?.resetCamera()
-  }
-
-  #detach(): void {
+  #disposePlugins(): void {
     this.#imageryTexture.dispose()
     this.terrainPlugin.dispose()
     this.extremeMarkers.dispose()
     this.waterSurface.dispose()
+  }
 
-    this.#viewer?.dispose()
-    this.#viewer = null
-    this.#canvasEl = null
+  #detach(): void {
+    this.#disposePlugins()
+    this.viewerSession.dispose()
   }
 }
