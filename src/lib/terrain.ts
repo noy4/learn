@@ -11,8 +11,8 @@ export interface TerrainMeta {
 	lon1: number;
 	lat0: number;
 	lat1: number;
-	W: number;
-	H: number;
+	width: number;
+	height: number;
 }
 
 const METERS_PER_DEGREE = 111_320;
@@ -26,17 +26,17 @@ export type HeightGrid = Int16Array | Float32Array;
 
 /** Grid sample in normalized u/v (v = 0 north). */
 export function sampleUV(heights: HeightGrid, meta: TerrainMeta, u: number, v: number): number {
-	const { W, H } = meta;
-	const x = Math.min(Math.max(u, 0), 1) * (W - 1);
-	const y = Math.min(Math.max(v, 0), 1) * (H - 1);
-	const ix = Math.min(Math.floor(x), W - 2);
-	const iy = Math.min(Math.floor(y), H - 2);
+	const { width, height } = meta;
+	const x = Math.min(Math.max(u, 0), 1) * (width - 1);
+	const y = Math.min(Math.max(v, 0), 1) * (height - 1);
+	const ix = Math.min(Math.floor(x), width - 2);
+	const iy = Math.min(Math.floor(y), height - 2);
 	const fx = x - ix;
 	const fy = y - iy;
-	const i = iy * W + ix;
+	const i = iy * width + ix;
 	const a = heights[i];
 	const b = heights[i + 1];
-	const c = heights[i + W];
-	const d = heights[i + W + 1];
+	const c = heights[i + width];
+	const d = heights[i + width + 1];
 	return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
 }

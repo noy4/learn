@@ -11,11 +11,24 @@ const CONCURRENCY = 8;
 
 export async function buildImagery(
 	config: DatasetConfig,
+	outDir: URL,
+	prefix: string,
+) {
+	const sources = config.plugins.flatMap((plugin) => plugin.imagery ?? []);
+	const imagery = [];
+	for (const source of sources) {
+		imagery.push(await buildImage(config, source, outDir, prefix));
+	}
+	return imagery;
+}
+
+async function buildImage(
+	config: DatasetConfig,
 	source: ImagerySource,
 	outDir: URL,
-	cacheDir: URL,
+	prefix: string,
 ) {
-	const { bounds, imagery: { zoom, grid } } = config;
+	const { bounds, cacheDir, imagery: { zoom, grid } } = config;
 	const x0 = Math.floor(lonToTileX(bounds.lon0, zoom));
 	const x1 = Math.floor(lonToTileX(bounds.lon1, zoom));
 	const y0 = Math.floor(latToTileY(bounds.lat1, zoom));
@@ -70,7 +83,7 @@ export async function buildImagery(
 	return {
 		id: source.id,
 		label: source.label,
-		src,
+		src: prefix + src,
 		attribution: source.attribution,
 	};
 }

@@ -4,26 +4,17 @@ import { datasetConfig } from './dataset-config.ts';
 import { buildElevation } from './lib/build-elevation.ts';
 import { buildImagery } from './lib/build-imagery.ts';
 
-const outDir = new URL('../public/data/', import.meta.url);
-const cacheDir = new URL('../.cache/', import.meta.url);
-
 async function main() {
-	const imagerySources = datasetConfig.plugins.flatMap((plugin) => plugin.imagery ?? []);
-
+	const { outDir } = datasetConfig;
 	const runId = randomUUID();
 	const prefix = `datasets/${runId}/`;
 	const runDir = new URL(prefix, outDir);
-	const elevation = await buildElevation(datasetConfig, runDir, cacheDir);
-	const imagery = [];
-	for (const source of imagerySources) {
-		const image = await buildImagery(datasetConfig, source, runDir, cacheDir);
-		imagery.push({ ...image, src: prefix + image.src });
-	}
+	const elevation = await buildElevation(datasetConfig, runDir, prefix);
+	const imagery = await buildImagery(datasetConfig, runDir, prefix);
 
-	const { outputs, ...metadata } = elevation;
 	const dataset = {
-		...metadata,
-		elevation: outputs.map((output) => ({ ...output, src: prefix + output.src })),
+		bounds: datasetConfig.bounds,
+		elevation,
 		imagery,
 	};
 	const temporaryPath = new URL(`dataset.${runId}.json.tmp`, outDir);

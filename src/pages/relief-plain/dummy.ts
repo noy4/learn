@@ -16,8 +16,8 @@ export type DummyTerrainMeta = TerrainMeta & {
 
 export const META: DummyTerrainMeta = {
 	...BBOX,
-	W: 512,
-	H: 512,
+	width: 512,
+	height: 512,
 	min: -1900,
 	max: 5200,
 	landRatio: 0,
@@ -81,8 +81,8 @@ function ridged(x: number, y: number, seed: number, octaves = 5): number {
 }
 
 export function generateTerrain(): { meta: DummyTerrainMeta; heights: Float32Array } {
-	const { W, H } = META;
-	const heights = new Float32Array(W * H);
+	const { width, height } = META;
+	const heights = new Float32Array(width * height);
 	// Splat mountain centres, then take the max so ranges connect.
 	const peaks = [
 		{ x: 0.32, y: 0.46, h: 3600, r: 0.3 },
@@ -93,10 +93,10 @@ export function generateTerrain(): { meta: DummyTerrainMeta; heights: Float32Arr
 
 	let min = Infinity;
 	let max = -Infinity;
-	for (let j = 0; j < H; j++) {
-		const v = j / (H - 1);
-		for (let i = 0; i < W; i++) {
-			const u = i / (W - 1);
+	for (let j = 0; j < height; j++) {
+		const v = j / (height - 1);
+		for (let i = 0; i < width; i++) {
+			const u = i / (width - 1);
 
 			// Domain warp keeps the ridges from looking like a regular lattice.
 			const warp = fbm(u * 2.2, v * 2.2, 11, 4) - 0.5;
@@ -123,14 +123,14 @@ export function generateTerrain(): { meta: DummyTerrainMeta; heights: Float32Arr
 				detail * 250 +
 				peak * 0.6 * detail;
 
-			heights[j * W + i] = elevation;
+			heights[j * width + i] = elevation;
 			if (elevation < min) min = elevation;
 			if (elevation > max) max = elevation;
 		}
 	}
 
 	// Soft box blur so the exaggerated relief reads as ridges, not needles.
-	blur(heights, W, H);
+	blur(heights, width, height);
 
 	const meta: DummyTerrainMeta = {
 		...META,

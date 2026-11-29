@@ -22,7 +22,7 @@ export function Hud({ model }: { model: ReliefModel }) {
 						最低 <b className="font-semibold text-text">{(variant?.min ?? 0).toLocaleString('ja-JP')} m</b>
 					</div>
 					<div>
-						{meta.W}² grid / 陸 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%
+						{meta.width}² grid / 陸 {((variant?.landRatio ?? 0) * 100).toFixed(1)}%
 					</div>
 					<div>
 						頂点 <b className="font-semibold text-text">{vertices}</b>（{quality} grid）

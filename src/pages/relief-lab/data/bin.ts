@@ -63,7 +63,8 @@ async function fetchBinary(
 export async function loadTerrainMeta(metaUrl = '/data/terrain.json'): Promise<TerrainFileMeta> {
 	const res = await fetch(metaUrl);
 	if (!res.ok) throw new Error(`terrain.json: HTTP ${res.status}`);
-	const meta = (await res.json()) as TerrainFileMeta;
+	const raw = (await res.json()) as Omit<TerrainFileMeta, 'width' | 'height'> & { W: number; H: number };
+	const meta: TerrainFileMeta = { ...raw, width: raw.W, height: raw.H };
 
 	if (meta.format !== 'int16-le' || meta.row0 !== 'north') {
 		throw new Error(`未対応の形式: ${meta.format ?? '?'} / ${meta.row0 ?? '?'}`);
@@ -87,7 +88,7 @@ export async function loadTerrainVariant(
 	const url = new URL(variant.src, new URL(srcBase, window.location.href)).href;
 	const buffer = await fetchBinary(url, onProgress);
 
-	const expected = meta.W * meta.H * 2;
+	const expected = meta.width * meta.height * 2;
 	if (buffer.byteLength !== expected) {
 		throw new Error(`${variant.src}: ${expected} bytes を期待、実際は ${buffer.byteLength}`);
 	}

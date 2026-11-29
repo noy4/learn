@@ -12,7 +12,7 @@ export interface ImageryVariant {
 
 /** dataset.json のテクスチャ定義を検証して返す（未定義なら空配列）。 */
 export function readImageryVariants(meta: TerrainFileMeta): ImageryVariant[] {
-	const raw = (meta as TerrainFileMeta & { imagery?: unknown }).imagery;
+	const raw = meta.imagery;
 	if (!Array.isArray(raw)) return [];
 
 	return raw.filter(

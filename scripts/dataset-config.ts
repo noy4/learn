@@ -4,6 +4,8 @@ import { terrariumPlugin } from './plugins/terrarium.ts';
 import type { DatasetPlugin } from './plugins/types.ts';
 
 export type DatasetConfig = {
+	outDir: URL;
+	cacheDir: URL;
 	plugins: DatasetPlugin[];
 	bounds: { lon0: number; lon1: number; lat0: number; lat1: number };
 	elevation: {
@@ -15,12 +17,19 @@ export type DatasetConfig = {
 };
 
 export const datasetConfig: DatasetConfig = {
+	outDir: new URL('../public/data/', import.meta.url),
+	cacheDir: new URL('../.cache/', import.meta.url),
 	plugins: [
 		gsiPlugin,
 		terrariumPlugin,
 		esriPlugin,
 	],
-	bounds: { lon0: 127, lon1: 147, lat0: 26, lat1: 46 },
+	bounds: {
+		lon0: 127,
+		lon1: 147,
+		lat0: 26,
+		lat1: 46,
+	},
 	elevation: {
 		zoom: 9,
 		grid: 4096,

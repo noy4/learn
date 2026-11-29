@@ -7,8 +7,8 @@ import { latToTileY, lonToTileX } from './tile-coordinates.ts';
 const TILE = 256;
 const CONCURRENCY = 8;
 
-export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDir: URL) {
-	const { bounds, elevation } = config;
+export async function buildElevation(config: DatasetConfig, outDir: URL, prefix: string) {
+	const { bounds, elevation, cacheDir } = config;
 	const { zoom, grid, outputs } = elevation;
 	const sources = config.plugins.flatMap((plugin) => plugin.elevation ?? []);
 	const sourceIds = new Set(sources.map((source) => source.id));
@@ -96,7 +96,7 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 		result.push({
 			id: output.id,
 			label: output.label,
-			src,
+			src: prefix + src,
 			min,
 			max,
 			attribution: indices.map((index) => sources[index].attribution).join(' / '),
@@ -105,11 +105,10 @@ export async function buildElevation(config: DatasetConfig, outDir: URL, cacheDi
 	}
 
 	return {
-		...bounds,
-		W: grid,
-		H: grid,
+		width: grid,
+		height: grid,
 		format: 'int16-le',
 		row0: 'north',
-		outputs: result,
+		items: result,
 	};
 }
