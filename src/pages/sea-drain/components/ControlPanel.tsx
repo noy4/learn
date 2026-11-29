@@ -4,8 +4,8 @@ import { RangeSlider } from './Controls';
 
 export function ControlPanel({ model }: { model: AppModel }) {
 	const exaggeration = model.exaggeration.value;
-	const imageryOn = model.imagery.value !== '';
-	const hasImagery = model.imageryVariants.value.length > 0;
+	const imageryOn = model.imagery.selectedId.value !== '';
+	const hasImagery = model.imagery.variants.value.length > 0;
 
 	return (
 		<PanelRoot>
@@ -26,7 +26,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
 					<button
 						type="button"
 						aria-pressed={imageryOn}
-						onClick={() => model.toggleImagery()}
+						onClick={() => model.imagery.toggle()}
 						className={
 							imageryOn
 								? 'cursor-pointer rounded-sm border border-accent bg-accent px-2 py-1 text-sm text-on-accent'

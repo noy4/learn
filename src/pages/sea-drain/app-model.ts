@@ -1,18 +1,15 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
-import {
-	loadTerrainMeta,
-	loadTerrainVariant,
-	type TerrainFileMeta,
-	type TerrainVariant,
-} from './data/bin';
-import { readImageryVariants, type ImageryVariant } from './data/imagery';
+import type { TerrainFileMeta } from './data/bin';
+import { readImageryVariants } from './data/imagery';
 import { buildGeometry, type Quality as GeometryQuality } from './terrain-geometry';
+import { ImageryModel } from './imagery-model';
+import { TerrainModel, type TerrainStatus } from './terrain-model';
 import { BASE_TERRAIN_COLOR, TextureController } from './texture-controller';
 import { Viewer } from './viewer';
 
 export type Quality = GeometryQuality;
-export type Status = 'idle' | 'loading' | 'ready' | 'error';
+export type Status = TerrainStatus;
 
 /**
  * ビルド済みの広域標高グリッド（terrain.bin）を読み込んで表示するビュー。
@@ -24,17 +21,8 @@ export class AppModel {
 	readonly quality = signal<Quality>(512);
 	readonly smooth = signal(true);
 
-	readonly status = signal<Status>('idle');
-	readonly error = signal<string | null>(null);
-	readonly progress = signal(0);
-
-	readonly source = signal('terrarium');
-	readonly variants = signal<TerrainVariant[]>([]);
-	readonly meta = signal<TerrainFileMeta | null>(null);
-
-	readonly imagery = signal('esri-imagery');
-	readonly imageryVariants = signal<ImageryVariant[]>([]);
-	readonly imageryStatus = signal<Status>('idle');
+	readonly terrain = new TerrainModel();
+	readonly imagery = new ImageryModel();
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
@@ -42,21 +30,22 @@ export class AppModel {
 		this.canvas.value = el;
 	};
 
-	#terrain = signal<{ meta: TerrainFileMeta; heights: Int16Array } | null>(null);
-	#built: { quality: Quality; exaggeration: number; smooth: boolean; heights: Int16Array } | null =
-		null;
+	#built: {
+		manifest: TerrainFileMeta;
+		quality: Quality;
+		exaggeration: number;
+		smooth: boolean;
+		heights: Int16Array;
+	} | null = null;
 	#canvasEl: HTMLCanvasElement | null = null;
 	#viewer: Viewer | null = null;
 	#texture: TextureController;
 	#mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null;
-	#metaFile: TerrainFileMeta | null = null;
-	#token = 0;
-	#lastImagery = 'esri-imagery';
 
 	constructor() {
 		this.#texture = new TextureController({
 			onStatus: (status) => {
-				this.imageryStatus.value = status;
+				this.imagery.status.value = status;
 			},
 			requestRender: () => this.#viewer?.requestRender(),
 		});
@@ -75,29 +64,10 @@ export class AppModel {
 	}
 
 	/** データセットを切り替える（同じ id なら何もしない）。 */
-	setSource(id: string): void {
-		if (id === this.source.value) return;
-		this.source.value = id;
+	setTerrainSource(id: string): void {
+		if (id === this.terrain.selectedId.value) return;
+		this.terrain.setSource(id);
 		this.load();
-	}
-
-	/** テクスチャを切り替える（'' で単色に戻す）。 */
-	setImagery(id: string): void {
-		if (id === this.imagery.value) return;
-		if (id) this.#lastImagery = id;
-		this.imagery.value = id;
-		this.#syncTexture();
-	}
-
-	toggleImagery(): void {
-		if (this.imagery.peek()) {
-			this.setImagery('');
-			return;
-		}
-
-		const variants = this.imageryVariants.peek();
-		const variant = variants.find((item) => item.id === this.#lastImagery) ?? variants[0];
-		if (variant) this.setImagery(variant.id);
 	}
 
 	resetCamera(): void {
@@ -105,41 +75,8 @@ export class AppModel {
 	}
 
 	async load(): Promise<void> {
-		const token = ++this.#token;
-		this.status.value = 'loading';
-		this.error.value = null;
-		this.progress.value = 0;
-
-		try {
-			const meta = this.#metaFile ?? (await loadTerrainMeta());
-			if (token !== this.#token) return;
-			this.#metaFile = meta;
-			this.variants.value = meta.variants;
-
-			if (!this.source.peek()) {
-				this.source.value = meta.default ?? meta.variants[0].id;
-			}
-
-			const data = await loadTerrainVariant(meta, this.source.peek(), '/data/', (ratio) => {
-				if (token === this.#token) this.progress.value = ratio;
-			});
-			if (token !== this.#token) return;
-
-			this.meta.value = meta;
-
-			// #terrain を立てると effect が #syncTexture まで走るため、先に variants を用意する。
-			const textures = readImageryVariants(meta);
-			this.imageryVariants.value = textures;
-			if (this.imagery.peek() && !textures.some((t) => t.id === this.imagery.peek())) {
-				this.imagery.value = '';
-			}
-			this.#terrain.value = { meta, heights: data.heights };
-			this.status.value = 'ready';
-		} catch (err) {
-			if (token !== this.#token) return;
-			this.error.value = err instanceof Error ? err.message : String(err);
-			this.status.value = 'error';
-		}
+		const manifest = await this.terrain.load();
+		if (manifest) this.imagery.setVariants(readImageryVariants(manifest));
 	}
 
 	subscribe(): () => void {
@@ -148,7 +85,8 @@ export class AppModel {
 			const exaggeration = this.exaggeration.value;
 			const quality = this.quality.value;
 			const smooth = this.smooth.value;
-			const terrain = this.#terrain.value;
+			const manifest = this.terrain.manifest.value;
+			const grid = this.terrain.grid.value;
 
 			if (canvas !== this.#canvasEl) {
 				this.#detach();
@@ -160,33 +98,35 @@ export class AppModel {
 					});
 				}
 			}
-			this.#apply(terrain, quality, smooth, exaggeration);
+			this.#apply(manifest, grid, quality, smooth, exaggeration);
 		});
 
 		this.load();
 
 		return () => {
 			dispose();
-			this.#token += 1;
+			this.terrain.cancel();
 			this.#detach();
 		};
 	}
 
 	#apply(
-		terrain: { meta: TerrainFileMeta; heights: Int16Array } | null,
+		manifest: TerrainFileMeta | null,
+		grid: Int16Array | null,
 		quality: Quality,
 		smooth: boolean,
 		exaggeration: number,
 	): void {
 		const stale =
 			!this.#mesh ||
+			this.#built?.manifest !== manifest ||
 			this.#built?.quality !== quality ||
 			this.#built.exaggeration !== exaggeration ||
 			this.#built.smooth !== smooth ||
-			this.#built.heights !== terrain?.heights;
+			this.#built.heights !== grid;
 
-		if (terrain && this.#viewer && stale) {
-			this.#buildMesh(terrain.meta, terrain.heights, quality, smooth, exaggeration);
+		if (manifest && grid && this.#viewer && stale) {
+			this.#buildMesh(manifest, grid, quality, smooth, exaggeration);
 		}
 		this.#syncTexture();
 		this.#viewer?.requestRender();
@@ -220,18 +160,18 @@ export class AppModel {
 			this.#texture.setMaterial(material);
 		}
 
-		this.#built = { quality, exaggeration, smooth, heights };
+		this.#built = { manifest: meta, quality, exaggeration, smooth, heights };
 	}
 
 	#syncTexture(): void {
-		const id = this.imagery.peek();
+		const id = this.imagery.selectedId.value;
 		if (id === this.#texture.selectedId) return;
 		if (id === '') {
 			this.#texture.select('');
 			return;
 		}
 
-		const variants = this.imageryVariants.peek();
+		const variants = this.imagery.variants.value;
 		if (variants.length === 0) return;
 		this.#texture.select(id, variants.find((variant) => variant.id === id));
 	}

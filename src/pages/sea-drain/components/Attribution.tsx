@@ -1,11 +1,11 @@
 import type { AppModel } from '../app-model';
 
 export function Attribution({ model }: { model: AppModel }) {
-	const meta = model.meta.value;
-	const variant = meta?.variants.find((item) => item.id === model.source.value);
+	const manifest = model.terrain.manifest.value;
+	const variant = manifest?.variants.find((item) => item.id === model.terrain.selectedId.value);
 	const terrainAttribution = variant?.attribution;
-	const imageryVariant = model.imagery.value
-		? model.imageryVariants.value.find((item) => item.id === model.imagery.value)
+	const imageryVariant = model.imagery.selectedId.value
+		? model.imagery.variants.value.find((item) => item.id === model.imagery.selectedId.value)
 		: undefined;
 	const attributions = [terrainAttribution, imageryVariant?.attribution].filter(
 		(attribution): attribution is string => Boolean(attribution),

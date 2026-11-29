@@ -2,16 +2,16 @@ import type { ReactNode } from 'react';
 import type { AppModel } from '../app-model';
 
 export function Hud({ model }: { model: AppModel }) {
-	const meta = model.meta.value;
-	const variant = meta?.variants.find((v) => v.id === model.source.value);
+	const manifest = model.terrain.manifest.value;
+	const variant = manifest?.variants.find((v) => v.id === model.terrain.selectedId.value);
 
 	return (
 		<HudRoot>
 			<HudTitle />
-			{meta ? (
+			{manifest ? (
 				<>
 					<div>
-						{meta.lon0}–{meta.lon1}°E / {meta.lat0}–{meta.lat1}°N
+						{manifest.lon0}–{manifest.lon1}°E / {manifest.lat0}–{manifest.lat1}°N
 					</div>
 					<div>
 						最高 <b className="font-semibold text-text">{(variant?.max ?? 0).toLocaleString('ja-JP')} m</b>

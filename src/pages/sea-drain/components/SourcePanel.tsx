@@ -7,9 +7,9 @@ import { SectionTitle } from './Controls';
 
 export function SourcePanel({ model }: { model: AppModel }) {
 	const imageryNote =
-		model.imageryStatus.value === 'loading'
+		model.imagery.status.value === 'loading'
 			? '読み込み中…'
-			: model.imageryStatus.value === 'error'
+			: model.imagery.status.value === 'error'
 				? '失敗'
 				: null;
 
@@ -26,19 +26,19 @@ export function SourcePanel({ model }: { model: AppModel }) {
 				</span>
 			</div>
 			<div className="mt-2 flex flex-wrap gap-1.5">
-				{model.variants.value.map((variant) => (
+				{model.terrain.manifest.value?.variants.map((variant) => (
 					<SourceButton
 						key={variant.id}
-						active={variant.id === model.source.value}
-						onClick={() => model.setSource(variant.id)}
-						disabled={model.status.value !== 'ready'}
+						active={variant.id === model.terrain.selectedId.value}
+						onClick={() => model.setTerrainSource(variant.id)}
+						disabled={model.terrain.status.value !== 'ready'}
 					>
 						{variant.label}
 					</SourceButton>
 				))}
 			</div>
 
-			{model.imageryVariants.value.length > 0 && (
+			{model.imagery.variants.value.length > 0 && (
 				<>
 					<div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
 						<span className="flex items-center gap-1.5">
@@ -48,14 +48,14 @@ export function SourcePanel({ model }: { model: AppModel }) {
 						{imageryNote && <span>{imageryNote}</span>}
 					</div>
 					<div className="mt-2 flex flex-wrap gap-1.5">
-						<SourceButton active={model.imagery.value === ''} onClick={() => model.setImagery('')}>
+						<SourceButton active={model.imagery.selectedId.value === ''} onClick={() => model.imagery.select('')}>
 							なし
 						</SourceButton>
-						{model.imageryVariants.value.map((variant) => (
+						{model.imagery.variants.value.map((variant) => (
 							<SourceButton
 								key={variant.id}
-								active={variant.id === model.imagery.value}
-								onClick={() => model.setImagery(variant.id)}
+								active={variant.id === model.imagery.selectedId.value}
+								onClick={() => model.imagery.select(variant.id)}
 								title={variant.zoom ? `${variant.label} (z${variant.zoom})` : variant.label}
 							>
 								{variant.label}

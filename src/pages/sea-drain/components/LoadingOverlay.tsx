@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { AppModel } from '../app-model';
 
 export function LoadingOverlay({ model }: { model: AppModel }) {
-	const status = model.status.value;
-	const error = model.error.value;
+	const status = model.terrain.status.value;
+	const error = model.terrain.error.value;
 	if (status === 'ready') return null;
 
 	return (
@@ -17,7 +17,7 @@ export function LoadingOverlay({ model }: { model: AppModel }) {
 			) : (
 				<LoadingRoot>
 					<Spinner />
-					<LoadingLabel progress={model.progress.value} />
+					<LoadingLabel progress={model.terrain.progress.value} />
 				</LoadingRoot>
 			)}
 		</OverlayRoot>
