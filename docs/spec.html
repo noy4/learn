@@ -326,8 +326,9 @@
   <!-- 04 PIPELINE -->
   <section>
     <h2><iconify-icon icon="mdi:hammer-wrench" width="24" noobserver></iconify-icon>パイプライン</h2>
+    <p class="section-desc">以下は旧 relief ページの記録です。旧スクリプトは削除済みで、現行のデータ生成は <code>node scripts/build-dataset.ts</code> を使用します。出力形式は異なります。</p>
     <p class="section-desc">
-      <code>scripts/build-terrain.mjs</code> が GSI タイルを取得し、<code>public/data/</code> に固定グリッドを出力する。依存パッケージなし（PNG は <code>node:zlib</code> で自前デコード）。
+      旧 <code>scripts/build-terrain.mjs</code> は GSI タイルを取得し、<code>public/data/</code> に固定グリッドを出力していた。PNG は <code>node:zlib</code> で自前デコード。
     </p>
 
     <div class="flow">
@@ -357,7 +358,7 @@
     </div>
 
     <p class="section-desc">
-      スクリプト: <code>node scripts/build-terrain.mjs</code>。初回のみ通信、2 回目以降はキャッシュで 1 秒未満。
+      旧スクリプトはタイルをキャッシュしていた。
     </p>
 
     <h3><iconify-icon icon="mdi:image-sync-outline" noobserver></iconify-icon>テクスチャ生成</h3>
@@ -387,7 +388,7 @@
       </div>
     </div>
     <p class="section-desc">
-      <code>node scripts/build-imagery.mjs --source=esri-imagery --zoom=9 --grid=4096</code>。<code>sharp</code> を使用。
+      旧スクリプトは <code>sharp</code> を使用していた。
     </p>
 
     <pre>public/data/
@@ -494,8 +495,7 @@
 
     <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>ファイル構成</h3>
     <pre>learn/
-├── scripts/build-terrain.mjs      <span class="c"># GSI 取得 → 平均 → bin/json</span>
-├── scripts/build-imagery.mjs      <span class="c"># タイル取得 → 等緯度再投影 → webp</span>
+├── scripts/build-dataset.ts       <span class="c"># 現行データセット生成</span>
 ├── public/data/                   <span class="c"># 生成物（公開まで gitignore）</span>
 ├── .cache/gsi-dem/                <span class="c"># タイルキャッシュ（gitignore）</span>
 └── src/
@@ -542,7 +542,7 @@
           <h4>地表テクスチャ <span style="color:var(--accent)">✓</span></h4>
         </div>
         <p>実装済み（relief-lab）。Esri / GSI 空中写真 / 色別標高図を等緯度へ再投影して切替。</p>
-        <div class="meta">scripts/build-imagery.mjs</div>
+        <div class="meta">旧テクスチャ生成スクリプト</div>
       </div>
       <div class="card card-todo">
         <div class="card-head">

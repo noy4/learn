@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { TerrainFileMeta } from './bin';
 
-/** 地形に貼れるテクスチャ 1 種。scripts/build-imagery.mjs が terrain.json に追記する。 */
+/** terrain.json に定義されたテクスチャ 1 種。 */
 export interface ImageryVariant {
 	id: string;
 	label: string;

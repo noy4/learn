@@ -14,7 +14,7 @@ node_modules/
 # macOS-specific files
 .DS_Store
 
-# generated terrain data (build with: node scripts/build-terrain.mjs)
+# generated dataset (build with: node scripts/build-dataset.ts)
 public/data/
 
 # local build cache (terrain tiles)

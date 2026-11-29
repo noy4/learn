@@ -7,8 +7,8 @@ import { latToTileY, lonToTileX } from './tile-coordinates.ts';
 const TILE = 256;
 const CONCURRENCY = 8;
 
-export async function buildElevation({ config, runDir, prefix }: DatasetContext) {
-	const { bounds, elevation, cacheDir } = config;
+export async function buildElevation({ config }: DatasetContext) {
+	const { bounds, elevation, cacheDir, outDir } = config;
 	const { zoom, grid, outputs } = elevation;
 	const sources = config.plugins.flatMap((plugin) => plugin.elevation ?? []);
 	const sourceIds = new Set(sources.map((source) => source.id));
@@ -71,7 +71,7 @@ export async function buildElevation({ config, runDir, prefix }: DatasetContext)
 		if (done % 100 === 0 || done === keys.length) console.log(`  ${done}/${keys.length}`);
 	}
 
-	await mkdir(runDir, { recursive: true });
+	await mkdir(outDir, { recursive: true });
 	const result = [];
 	for (const output of outputs) {
 		const indices = output.sources.map((id) => sources.findIndex((source) => source.id === id));
@@ -92,11 +92,11 @@ export async function buildElevation({ config, runDir, prefix }: DatasetContext)
 			max = Math.max(max, height);
 		}
 		const src = `${output.id}.bin`;
-		await writeFile(new URL(src, runDir), bin);
+		await writeFile(new URL(src, outDir), bin);
 		result.push({
 			id: output.id,
 			label: output.label,
-			src: prefix + src,
+			src,
 			min,
 			max,
 			attribution: indices.map((index) => sources[index].attribution).join(' / '),

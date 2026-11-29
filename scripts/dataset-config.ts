@@ -18,8 +18,6 @@ export type DatasetConfig = {
 
 export type DatasetContext = {
 	config: DatasetConfig;
-	runDir: URL;
-	prefix: string;
 };
 
 const resolve = (path: string) => new URL(path, import.meta.url);

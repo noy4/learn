@@ -8,9 +8,7 @@ async function main() {
 	// context
 	const { outDir } = datasetConfig;
 	const runId = randomUUID();
-	const prefix = `datasets/${runId}/`;
-	const runDir = new URL(prefix, outDir);
-	const ctx = { config: datasetConfig, runDir, prefix };
+	const ctx = { config: datasetConfig };
 
 	// build
 	const elevation = await buildElevation(ctx);

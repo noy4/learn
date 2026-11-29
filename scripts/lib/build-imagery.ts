@@ -20,10 +20,10 @@ export async function buildImagery(ctx: DatasetContext) {
 }
 
 async function buildImage(
-	{ config, runDir, prefix }: DatasetContext,
+	{ config }: DatasetContext,
 	source: ImagerySource,
 ) {
-	const { bounds, cacheDir, imagery: { zoom, grid } } = config;
+	const { bounds, cacheDir, outDir, imagery: { zoom, grid } } = config;
 	const x0 = Math.floor(lonToTileX(bounds.lon0, zoom));
 	const x1 = Math.floor(lonToTileX(bounds.lon1, zoom));
 	const y0 = Math.floor(latToTileY(bounds.lat1, zoom));
@@ -67,8 +67,8 @@ async function buildImage(
 	tiles.clear();
 
 	const src = `${source.id}-z${zoom}.webp`;
-	const outPath = fileURLToPath(new URL(src, runDir));
-	await mkdir(runDir, { recursive: true });
+	const outPath = fileURLToPath(new URL(src, outDir));
+	await mkdir(outDir, { recursive: true });
 	await sharp(raw, { raw: { width: grid, height: grid, channels: 4 } })
 		.webp({ quality: 90, effort: 4, alphaQuality: 100 })
 		.toFile(outPath);
@@ -78,7 +78,7 @@ async function buildImage(
 	return {
 		id: source.id,
 		label: source.label,
-		src: prefix + src,
+		src,
 		attribution: source.attribution,
 	};
 }
