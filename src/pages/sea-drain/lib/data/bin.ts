@@ -4,7 +4,7 @@ import type { TerrainMeta } from '#lib/terrain';
 export interface TerrainVariant {
 	id: string;
 	label: string;
-	/** terrain.json からの相対パス。 */
+	/** /data/ からの相対パス。 */
 	src: string;
 	attribution?: string;
 	min: number;
@@ -12,7 +12,7 @@ export interface TerrainVariant {
 	landRatio: number;
 }
 
-/** terrain.json の全フィールド。 */
+/** dataset.json の標高フィールド。 */
 export type TerrainFileMeta = TerrainMeta & {
 	format: 'int16-le';
 	row0: 'north';
@@ -60,17 +60,17 @@ async function fetchBinary(
 	return out.buffer;
 }
 
-/** `terrain.json` を読み、形式を検証して返す。 */
-export async function loadTerrainMeta(metaUrl = '/data/terrain.json'): Promise<TerrainFileMeta> {
+/** `dataset.json` を読み、形式を検証して返す。 */
+export async function loadTerrainMeta(metaUrl = '/data/dataset.json'): Promise<TerrainFileMeta> {
 	const res = await fetch(metaUrl);
-	if (!res.ok) throw new Error(`terrain.json: HTTP ${res.status}`);
+	if (!res.ok) throw new Error(`${metaUrl}: HTTP ${res.status}`);
 	const meta = (await res.json()) as TerrainFileMeta;
 
 	if (meta.format !== 'int16-le' || meta.row0 !== 'north') {
 		throw new Error(`未対応の形式: ${meta.format ?? '?'} / ${meta.row0 ?? '?'}`);
 	}
 	if (!Array.isArray(meta.variants) || meta.variants.length === 0) {
-		throw new Error('terrain.json: variants が空です');
+		throw new Error(`${metaUrl}: variants が空です`);
 	}
 	return meta;
 }
