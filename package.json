@@ -5,6 +5,9 @@
   "engines": {
     "node": ">=22.23.4"
   },
+  "imports": {
+    "#lib/*": "./src/lib/*.ts"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
