@@ -24,10 +24,6 @@ export class TextureController {
 		this.#requestRender = requestRender;
 	}
 
-	get selectedId(): string {
-		return this.#textureId;
-	}
-
 	setMaterial(material: THREE.MeshStandardMaterial): void {
 		this.#material = material;
 		this.#setTexture(this.#texture);

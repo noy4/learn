@@ -92,7 +92,8 @@ export class AppModel {
 					});
 				}
 			}
-			this.#apply({ dataset, grid, quality, smooth, exaggeration });
+			this.#applyTerrain({ dataset, grid, quality, smooth, exaggeration });
+			this.#applyImagery();
 		});
 
 		this.load();
@@ -106,7 +107,7 @@ export class AppModel {
 		};
 	}
 
-	#apply({ dataset, grid, quality, smooth, exaggeration }: ApplyOptions): void {
+	#applyTerrain({ dataset, grid, quality, smooth, exaggeration }: ApplyOptions): void {
 		const stale =
 			!this.#mesh ||
 			this.#built?.dataset !== dataset ||
@@ -118,7 +119,6 @@ export class AppModel {
 		if (dataset && grid && this.#viewer && stale) {
 			this.#buildMesh({ dataset, grid, quality, smooth, exaggeration });
 		}
-		this.#syncTexture();
 		this.#viewer?.requestRender();
 	}
 
@@ -147,9 +147,8 @@ export class AppModel {
 		this.#built = { dataset, grid, quality, exaggeration, smooth };
 	}
 
-	#syncTexture(): void {
+	#applyImagery(): void {
 		const id = this.imagery.selectedId.value;
-		if (id === this.#texture.selectedId) return;
 		if (id === '') {
 			this.#texture.select(null);
 			return;
