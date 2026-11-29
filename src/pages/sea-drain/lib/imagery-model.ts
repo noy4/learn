@@ -10,7 +10,7 @@ export class ImageryModel {
 	#lastSelectedId = 'esri-imagery';
 
 	setVariants(variants: ImageryVariant[]): void {
-		const selectedId = this.selectedId.peek();
+		const selectedId = this.selectedId.value;
 		if (selectedId && !variants.some((variant) => variant.id === selectedId)) {
 			this.selectedId.value = '';
 		}
@@ -24,12 +24,12 @@ export class ImageryModel {
 	}
 
 	toggle(): void {
-		if (this.selectedId.peek()) {
+		if (this.selectedId.value) {
 			this.select('');
 			return;
 		}
 
-		const variants = this.variants.peek();
+		const variants = this.variants.value;
 		const variant = variants.find((item) => item.id === this.#lastSelectedId) ?? variants[0];
 		if (variant) this.select(variant.id);
 	}

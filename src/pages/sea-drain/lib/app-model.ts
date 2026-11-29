@@ -29,9 +29,9 @@ type ApplyOptions = Omit<TerrainOptions, 'dataset' | 'grid'> & {
  * テクスチャ（空中写真など）は dataset.json の `imagery` から選べる。
  */
 export class AppModel {
+	readonly dataset = signal<Dataset | null>(null);
 	readonly terrain = new TerrainModel();
 	readonly imagery = new ImageryModel();
-	readonly dataset = signal<Dataset | null>(null);
 
 	readonly canvas = signal<HTMLCanvasElement | null>(null);
 
@@ -59,8 +59,8 @@ export class AppModel {
 	setTerrainSource(id: string): void {
 		if (id === this.terrain.selectedId.value) return;
 		this.terrain.setSource(id);
-		const dataset = this.dataset.peek();
-		if (dataset) void this.terrain.load(dataset);
+		const dataset = this.dataset.value;
+		if (dataset) this.terrain.load(dataset);
 	}
 
 	resetCamera(): void {
@@ -73,9 +73,9 @@ export class AppModel {
 		this.terrain.error.value = null;
 		this.terrain.progress.value = 0;
 		try {
-			const dataset = this.dataset.peek() ?? await loadDataset();
+			const dataset = this.dataset.value ?? await loadDataset();
 			if (token !== this.#loadToken) return;
-			if (this.dataset.peek() !== dataset) this.terrain.grid.value = null;
+			if (this.dataset.value !== dataset) this.terrain.grid.value = null;
 			this.dataset.value = dataset;
 			this.imagery.setVariants(readImageryVariants(dataset));
 			await this.terrain.load(dataset);

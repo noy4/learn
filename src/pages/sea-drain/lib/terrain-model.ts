@@ -45,11 +45,11 @@ export class TerrainModel {
 		this.progress.value = 0;
 
 		try {
-			if (!this.selectedId.peek()) {
+			if (!this.selectedId.value) {
 				this.selectedId.value = dataset.elevation.items[0].id;
 			}
 
-			const data = await loadTerrainVariant(dataset, this.selectedId.peek(), '/data/', (ratio) => {
+			const data = await loadTerrainVariant(dataset, this.selectedId.value, '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});
 			if (token !== this.#token) return;
