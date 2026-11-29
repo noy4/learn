@@ -72,7 +72,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
 
 function SourceRoot({ children }: { children: ReactNode }) {
 	return (
-		<div className="fixed top-4 right-4 z-(--z-hud) max-w-90 rounded-lg border bg-bg-2-glass px-4 py-3.5 backdrop-blur-bg max-sm:top-2 max-sm:right-2">
+		<div className="pointer-events-auto max-w-90 rounded-lg border bg-bg-2-glass px-4 py-3.5 backdrop-blur-bg">
 			{children}
 		</div>
 	);

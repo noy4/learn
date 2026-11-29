@@ -45,7 +45,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
 
 function PanelRoot({ children }: { children: ReactNode }) {
 	return (
-		<div className="fixed inset-x-4 bottom-4 z-(--z-hud) max-w-90 rounded-lg border bg-bg-2-glass px-4 py-3.5 backdrop-blur-bg max-sm:inset-x-2 max-md:bottom-20">
+		<div className="pointer-events-auto w-full max-w-90 rounded-lg border bg-bg-2-glass px-4 py-3.5 backdrop-blur-bg max-md:self-start">
 			{children}
 		</div>
 	);
