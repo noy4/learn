@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Dataset } from './dataset';
 
 /** 地形に貼れるテクスチャ 1 種。 */
-export interface ImageryVariant {
+export interface ImagerySourceEntry {
 	id: string;
 	label: string;
 	/** /data/ からの相対パス。 */
@@ -11,16 +11,16 @@ export interface ImageryVariant {
 }
 
 /** dataset.json のテクスチャ定義を検証して返す（未定義なら空配列）。 */
-export function readImageryVariants(meta: Dataset): ImageryVariant[] {
+export function readImagerySources(meta: Dataset): ImagerySourceEntry[] {
 	const raw = meta.imagery;
 	if (!Array.isArray(raw)) return [];
 
 	return raw.filter(
-		(t): t is ImageryVariant =>
+		(t): t is ImagerySourceEntry =>
 			!!t &&
-			typeof (t as ImageryVariant).id === 'string' &&
-			typeof (t as ImageryVariant).src === 'string' &&
-			typeof (t as ImageryVariant).label === 'string',
+			typeof (t as ImagerySourceEntry).id === 'string' &&
+			typeof (t as ImagerySourceEntry).src === 'string' &&
+			typeof (t as ImagerySourceEntry).label === 'string',
 	);
 }
 
@@ -32,12 +32,12 @@ let loader: THREE.TextureLoader | null = null;
  * 呼び出し側が dispose する責任を持つ（キャッシュに残すため内部では破棄しない）。
  */
 export function loadImagery(
-	variant: ImageryVariant,
+	source: ImagerySourceEntry,
 	srcBase = '/data/',
 ): Promise<THREE.Texture> {
 	loader ??= new THREE.TextureLoader();
 
-	const url = new URL(variant.src, new URL(srcBase, window.location.href)).href;
+	const url = new URL(source.src, new URL(srcBase, window.location.href)).href;
 	return new Promise((resolve, reject) => {
 		loader!.load(
 			url,
@@ -54,7 +54,7 @@ export function loadImagery(
 				resolve(texture);
 			},
 			undefined,
-			() => reject(new Error(`${variant.src}: 読み込みに失敗しました`)),
+			() => reject(new Error(`${source.src}: 読み込みに失敗しました`)),
 		);
 	});
 }

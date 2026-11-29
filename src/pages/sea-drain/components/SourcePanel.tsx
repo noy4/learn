@@ -38,7 +38,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
 				))}
 			</div>
 
-			{model.imagery.variants.value.length > 0 && (
+			{model.imagery.sources.value.length > 0 && (
 				<>
 					<div className="mt-2.5 flex items-center justify-between gap-2.5 text-sm text-muted">
 						<span className="flex items-center gap-1.5">
@@ -51,14 +51,14 @@ export function SourcePanel({ model }: { model: AppModel }) {
 						<SourceButton active={model.imagery.selectedId.value === ''} onClick={() => model.imagery.select('')}>
 							なし
 						</SourceButton>
-						{model.imagery.variants.value.map((variant) => (
+						{model.imagery.sources.value.map((source) => (
 							<SourceButton
-								key={variant.id}
-								active={variant.id === model.imagery.selectedId.value}
-								onClick={() => model.imagery.select(variant.id)}
-								title={variant.label}
+								key={source.id}
+								active={source.id === model.imagery.selectedId.value}
+								onClick={() => model.imagery.select(source.id)}
+								title={source.label}
 							>
-								{variant.label}
+								{source.label}
 							</SourceButton>
 						))}
 					</div>

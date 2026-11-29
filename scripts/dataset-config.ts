@@ -28,9 +28,9 @@ export const datasetConfig: DatasetConfig = {
 	outDir: resolve('../public/data/'),
 	cacheDir: resolve('../.cache/'),
 	plugins: [
+		esriPlugin,
 		gsiPlugin,
 		terrariumPlugin,
-		esriPlugin,
 	],
 	bounds: {
 		lon0: 127,

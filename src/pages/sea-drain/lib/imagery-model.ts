@@ -1,20 +1,21 @@
 import { signal } from '@preact/signals-react';
-import type { ImageryVariant } from './data/imagery';
+import type { ImagerySourceEntry } from './data/imagery';
 
 type ImageryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export class ImageryModel {
-	readonly selectedId = signal('esri-imagery');
-	readonly variants = signal<ImageryVariant[]>([]);
+	readonly selectedId = signal('');
+	readonly sources = signal<ImagerySourceEntry[]>([]);
 	readonly status = signal<ImageryStatus>('idle');
-	#lastSelectedId = 'esri-imagery';
+	#lastSelectedId = '';
 
-	setVariants(variants: ImageryVariant[]): void {
+	setSources(sources: ImagerySourceEntry[]): void {
 		const selectedId = this.selectedId.value;
-		if (selectedId && !variants.some((variant) => variant.id === selectedId)) {
+		if (selectedId && !sources.some((source) => source.id === selectedId)) {
 			this.selectedId.value = '';
 		}
-		this.variants.value = variants;
+		this.sources.value = sources;
+		if (!this.#lastSelectedId && sources[0]) this.select(sources[0].id);
 	}
 
 	select(id: string): void {
@@ -29,8 +30,8 @@ export class ImageryModel {
 			return;
 		}
 
-		const variants = this.variants.value;
-		const variant = variants.find((item) => item.id === this.#lastSelectedId) ?? variants[0];
-		if (variant) this.select(variant.id);
+		const sources = this.sources.value;
+		const source = sources.find((item) => item.id === this.#lastSelectedId) ?? sources[0];
+		if (source) this.select(source.id);
 	}
 }

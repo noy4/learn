@@ -5,7 +5,7 @@ import { RangeSlider } from './Controls';
 export function ControlPanel({ model }: { model: AppModel }) {
 	const exaggeration = model.terrain.exaggeration.value;
 	const imageryOn = model.imagery.selectedId.value !== '';
-	const hasImagery = model.imagery.variants.value.length > 0;
+	const hasImagery = model.imagery.sources.value.length > 0;
 
 	return (
 		<PanelRoot>

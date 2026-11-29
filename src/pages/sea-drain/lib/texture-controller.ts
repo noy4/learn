@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadImagery, type ImageryVariant } from './data/imagery';
+import { loadImagery, type ImagerySourceEntry } from './data/imagery';
 
 type TextureStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -33,7 +33,7 @@ export class TextureController {
 		this.#setTexture(this.#texture);
 	}
 
-	select(id: string, variant?: ImageryVariant): void {
+	select(id: string, source?: ImagerySourceEntry): void {
 		if (id === this.#textureId) return;
 
 		if (id === '') {
@@ -47,7 +47,7 @@ export class TextureController {
 		const token = ++this.#token;
 		this.#textureId = id;
 
-		if (!variant) {
+		if (!source) {
 			this.#setTexture(null);
 			this.#onStatus('error');
 			return;
@@ -62,7 +62,7 @@ export class TextureController {
 
 		this.#setTexture(null);
 		this.#onStatus('loading');
-		loadImagery(variant)
+		loadImagery(source)
 			.then((texture) => {
 				if (token !== this.#token) {
 					texture.dispose();

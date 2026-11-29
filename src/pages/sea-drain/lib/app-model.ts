@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals-react';
 import * as THREE from 'three';
 import type { Dataset } from './data/dataset';
-import { readImageryVariants } from './data/imagery';
+import { readImagerySources } from './data/imagery';
 import { DatasetModel } from './dataset-model';
 import { buildGeometry, type Quality } from './terrain-geometry';
 import { ImageryModel } from './imagery-model';
@@ -72,7 +72,7 @@ export class AppModel {
 		const token = ++this.#loadToken;
 		const dataset = await this.dataset.load();
 		if (!dataset || token !== this.#loadToken) return;
-		this.imagery.setVariants(readImageryVariants(dataset));
+		this.imagery.setSources(readImagerySources(dataset));
 		await this.terrain.load(dataset);
 	}
 
@@ -157,9 +157,9 @@ export class AppModel {
 			return;
 		}
 
-		const variants = this.imagery.variants.value;
-		if (variants.length === 0) return;
-		this.#texture.select(id, variants.find((variant) => variant.id === id));
+		const sources = this.imagery.sources.value;
+		if (sources.length === 0) return;
+		this.#texture.select(id, sources.find((source) => source.id === id));
 	}
 
 	#detach(): void {
