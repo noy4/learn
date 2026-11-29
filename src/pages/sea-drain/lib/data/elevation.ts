@@ -1,7 +1,7 @@
 import type { Dataset } from './dataset';
 
-/** 切り替え可能なデータセット 1 種。 */
-export interface TerrainVariant {
+/** 切り替え可能な標高データ 1 種。 */
+export interface ElevationSourceEntry {
 	id: string;
 	label: string;
 	/** /data/ からの相対パス。 */
@@ -11,9 +11,9 @@ export interface TerrainVariant {
 	max: number;
 }
 
-export interface TerrainData {
+export interface ElevationData {
 	heights: Int16Array;
-	variant: TerrainVariant;
+	source: ElevationSourceEntry;
 }
 
 /** Content-Length が取れる場合は読み込み進捗を通知しながら本体を取得する。 */
@@ -48,23 +48,23 @@ async function fetchBinary(
 	return out.buffer;
 }
 
-/** 指定した variant の高さグリッドを取得する。 */
-export async function loadTerrainVariant(
-	meta: Dataset,
+/** 指定したソースの高さグリッドを取得する。 */
+export async function loadElevationSource(
+	dataset: Dataset,
 	id: string,
 	srcBase = '/data/',
 	onProgress?: (ratio: number) => void,
-): Promise<TerrainData> {
-	const variant = meta.elevation.items.find((v) => v.id === id);
-	if (!variant) throw new Error(`未知のデータセット: ${id}`);
+): Promise<ElevationData> {
+	const source = dataset.elevation.items.find((item) => item.id === id);
+	if (!source) throw new Error(`未知のデータセット: ${id}`);
 
-	const url = new URL(variant.src, new URL(srcBase, window.location.href)).href;
+	const url = new URL(source.src, new URL(srcBase, window.location.href)).href;
 	const buffer = await fetchBinary(url, onProgress);
 
-	const expected = meta.elevation.width * meta.elevation.height * 2;
+	const expected = dataset.elevation.width * dataset.elevation.height * 2;
 	if (buffer.byteLength !== expected) {
-		throw new Error(`${variant.src}: ${expected} bytes を期待、実際は ${buffer.byteLength}`);
+		throw new Error(`${source.src}: ${expected} bytes を期待、実際は ${buffer.byteLength}`);
 	}
 
-	return { heights: new Int16Array(buffer), variant };
+	return { heights: new Int16Array(buffer), source };
 }

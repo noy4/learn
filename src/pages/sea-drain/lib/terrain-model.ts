@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals-react';
-import { loadTerrainVariant } from './data/bin';
+import { loadElevationSource } from './data/elevation';
 import type { Dataset } from './data/dataset';
 import type { Quality } from './terrain-geometry';
 
@@ -49,7 +49,7 @@ export class TerrainModel {
 				this.selectedId.value = dataset.elevation.items[0].id;
 			}
 
-			const data = await loadTerrainVariant(dataset, this.selectedId.value, '/data/', (ratio) => {
+			const data = await loadElevationSource(dataset, this.selectedId.value, '/data/', (ratio) => {
 				if (token === this.#token) this.progress.value = ratio;
 			});
 			if (token !== this.#token) return;

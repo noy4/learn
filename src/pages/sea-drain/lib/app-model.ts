@@ -154,7 +154,7 @@ export class AppModel {
 			return;
 		}
 
-		const source = this.imagery.sources.value.find((source) => source.id === id);
+		const source = this.imagery.selected.value;
 		if (source) this.#texture.select(source);
 	}
 

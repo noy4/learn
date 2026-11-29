@@ -26,14 +26,14 @@ export function SourcePanel({ model }: { model: AppModel }) {
 				</span>
 			</div>
 			<div className="mt-2 flex flex-wrap gap-1.5">
-				{model.dataset.dataset.value?.elevation.items.map((variant) => (
+				{model.dataset.dataset.value?.elevation.items.map((source) => (
 					<SourceButton
-						key={variant.id}
-						active={variant.id === model.terrain.selectedId.value}
-						onClick={() => model.setTerrainSource(variant.id)}
+						key={source.id}
+						active={source.id === model.terrain.selectedId.value}
+						onClick={() => model.setTerrainSource(source.id)}
 						disabled={model.terrain.status.value !== 'ready'}
 					>
-						{variant.label}
+						{source.label}
 					</SourceButton>
 				))}
 			</div>

@@ -3,7 +3,7 @@ import type { AppModel } from '../lib/app-model';
 
 export function Hud({ model }: { model: AppModel }) {
 	const dataset = model.dataset.dataset.value;
-	const variant = dataset?.elevation.items.find((v) => v.id === model.terrain.selectedId.value);
+	const source = dataset?.elevation.items.find((item) => item.id === model.terrain.selectedId.value);
 
 	return (
 		<HudRoot>
@@ -14,9 +14,9 @@ export function Hud({ model }: { model: AppModel }) {
 						{dataset.bounds.lon0}–{dataset.bounds.lon1}°E / {dataset.bounds.lat0}–{dataset.bounds.lat1}°N
 					</div>
 					<div>
-						最高 <b className="font-semibold text-text">{(variant?.max ?? 0).toLocaleString('ja-JP')} m</b>
+						最高 <b className="font-semibold text-text">{(source?.max ?? 0).toLocaleString('ja-JP')} m</b>
 						{' / '}
-						最低 <b className="font-semibold text-text">{(variant?.min ?? 0).toLocaleString('ja-JP')} m</b>
+						最低 <b className="font-semibold text-text">{(source?.min ?? 0).toLocaleString('ja-JP')} m</b>
 					</div>
 				</>
 			) : (
