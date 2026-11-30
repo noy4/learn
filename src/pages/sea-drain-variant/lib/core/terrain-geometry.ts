@@ -83,6 +83,7 @@ export function buildGeometry({
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  geometry.setAttribute('aElev', new THREE.BufferAttribute(elev, 1))
   geometry.setIndex(new THREE.BufferAttribute(indices, 1))
   geometry.addGroup(0, indices.length, 0)
   geometry.computeVertexNormals()
@@ -99,11 +100,13 @@ export function buildSolidGeometry(surface: THREE.BufferGeometry): THREE.BufferG
   const bounds = surface.boundingBox
   const position = surface.getAttribute('position')
   const uv = surface.getAttribute('uv')
+  const elevation = surface.getAttribute('aElev')
   const surfaceIndex = surface.getIndex()
   if (
     !bounds
     || !(position instanceof THREE.BufferAttribute)
     || !(uv instanceof THREE.BufferAttribute)
+    || !(elevation instanceof THREE.BufferAttribute)
     || !surfaceIndex
   ) {
     return surface
@@ -127,13 +130,16 @@ export function buildSolidGeometry(surface: THREE.BufferGeometry): THREE.BufferG
   const positions = new Float32Array(position.count * 3 + edge.length * 6 + 12)
   // uvs: surface uv + wall top/bottom uv + four bottom uv
   const uvs = new Float32Array(position.count * 2 + edge.length * 4 + 8)
+  const elevations = new Float32Array(position.count + edge.length * 2 + 4)
   position.array.forEach((value, index) => { positions[index] = value })
   uv.array.forEach((value, index) => { uvs[index] = value })
+  elevation.array.forEach((value, index) => { elevations[index] = value })
 
   const surfaceCount = surfaceIndex.count
   const solidIndices: number[] = Array.from(surfaceIndex.array as ArrayLike<number>)
   let vertexOffset = position.count * 3
   let uvOffset = position.count * 2
+  let elevationOffset = position.count
   let vertex = position.count
 
   for (let i = 0; i < edge.length; i++) {
@@ -148,6 +154,8 @@ export function buildSolidGeometry(surface: THREE.BufferGeometry): THREE.BufferG
     uvs[uvOffset++] = 0
     uvs[uvOffset++] = i / (edge.length - 1)
     uvs[uvOffset++] = 1
+    elevations[elevationOffset++] = elevation.getX(source)
+    elevations[elevationOffset++] = elevation.getX(source)
   }
 
   // walls
@@ -181,11 +189,13 @@ export function buildSolidGeometry(surface: THREE.BufferGeometry): THREE.BufferG
     uvs[uvOffset++] = i % 4 === 0 ? 0 : 1
   }
   solidIndices.push(bottomA, bottomA + 2, bottomA + 1, bottomA, bottomA + 3, bottomA + 2)
+  elevations.fill(0, elevationOffset)
 
   // finish
   const solid = new THREE.BufferGeometry()
   solid.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   solid.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  solid.setAttribute('aElev', new THREE.BufferAttribute(elevations, 1))
   solid.setIndex(solidIndices)
   solid.addGroup(0, surfaceCount, 0)
   solid.addGroup(wallStart, bottomStart - wallStart, 1)

@@ -13,7 +13,7 @@ const PLAYBACK_SPEED = 500
 export type WaterStyle = 'transparent' | 'depth'
 
 export class SeaDrainPlugin implements Plugin {
-  readonly waterStyle = signal<WaterStyle>('transparent')
+  readonly waterStyle = signal<WaterStyle>('depth')
   readonly seaLevel = signal(0)
   readonly minSeaLevel = signal(0)
   readonly playing = signal(false)
@@ -21,6 +21,7 @@ export class SeaDrainPlugin implements Plugin {
   #frame = 0
   #lastTime = 0
   #mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
+  #depthMesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null
 
   constructor(private readonly ctx: AppModel) { }
 
@@ -32,6 +33,7 @@ export class SeaDrainPlugin implements Plugin {
         this.#setMinSeaLevel(terrain.selected.value?.min)
       }),
       effect(() => this.#updateSurface()),
+      effect(() => this.#updateDepth()),
       this.ctx.controlPanel.register({
         id: 'sea-drain',
         section: 'primary',
@@ -95,11 +97,13 @@ export class SeaDrainPlugin implements Plugin {
 
   dispose(): void {
     this.pause()
-    if (!this.#mesh) return
-    this.#mesh.removeFromParent()
-    this.#mesh.geometry.dispose()
-    this.#mesh.material.dispose()
+    this.#mesh?.removeFromParent()
+    this.#mesh?.geometry.dispose()
+    this.#mesh?.material.dispose()
     this.#mesh = null
+    this.#depthMesh?.removeFromParent()
+    this.#depthMesh?.material.dispose()
+    this.#depthMesh = null
   }
 
   #updateSurface(): void {
@@ -108,6 +112,7 @@ export class SeaDrainPlugin implements Plugin {
     const dataset = this.ctx.dataset.dataset.value
     const seaLevel = this.seaLevel.value
     const exaggeration = this.ctx.terrain.exaggeration.value
+    const style = this.waterStyle.value
 
     if (!viewer || !terrain || !dataset) return
     if (!this.#mesh) {
@@ -134,7 +139,70 @@ export class SeaDrainPlugin implements Plugin {
       width: dataset.elevation.width,
       height: dataset.elevation.height,
     })
+    this.#mesh.visible = style === 'transparent'
     this.#mesh.position.y = (seaLevel / units) * exaggeration
+    viewer.requestRender()
+  }
+
+  #updateDepth(): void {
+    const viewer = this.ctx.viewer.value
+    const geometry = this.ctx.terrain.geometry.value
+    const dataset = this.ctx.dataset.dataset.value
+    const seaLevel = this.seaLevel.value
+    const exaggeration = this.ctx.terrain.exaggeration.value
+    const style = this.waterStyle.value
+
+    if (!viewer || !geometry || !dataset) return
+    if (!this.#depthMesh) {
+      const material = new THREE.ShaderMaterial({
+        depthWrite: true,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uSea: { value: seaLevel },
+          uExaggeration: { value: exaggeration },
+          uMetersPerUnit: { value: 1 },
+        },
+        vertexShader: `
+          attribute float aElev;
+          uniform float uSea;
+          uniform float uExaggeration;
+          uniform float uMetersPerUnit;
+          varying float vHeight;
+          void main() {
+            vHeight = aElev;
+            float y = (max(aElev, uSea) / uMetersPerUnit) * uExaggeration;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, position.z, 1.0);
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          uniform float uSea;
+          varying float vHeight;
+          void main() {
+            if (vHeight >= uSea) discard;
+            float depth = uSea - vHeight;
+            float t = clamp(depth / 6500.0, 0.0, 1.0);
+            vec3 color = mix(vec3(0.30, 0.72, 0.84), vec3(0.10, 0.38, 0.63), smoothstep(0.0, 0.22, t));
+            color = mix(color, vec3(0.03, 0.10, 0.26), smoothstep(0.35, 1.0, t));
+            float band = abs(fract(depth / 1000.0 + 0.5) - 0.5);
+            color += smoothstep(0.47, 0.5, band) * 0.045;
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `,
+      })
+      this.#depthMesh = new THREE.Mesh(geometry, material)
+      viewer.scene.add(this.#depthMesh)
+    }
+
+    this.#depthMesh.geometry = geometry
+    this.#depthMesh.visible = style === 'depth'
+    this.#depthMesh.material.uniforms.uSea.value = seaLevel
+    this.#depthMesh.material.uniforms.uExaggeration.value = exaggeration
+    this.#depthMesh.material.uniforms.uMetersPerUnit.value = metersPerUnit({
+      ...dataset.bounds,
+      width: dataset.elevation.width,
+      height: dataset.elevation.height,
+    })
     viewer.requestRender()
   }
 
