@@ -7,6 +7,7 @@ import { buildGeometry, buildSolidGeometry, type Quality } from './terrain-geome
 import type { Plugin } from './plugin'
 
 const BASE_TERRAIN_COLOR = '#b8a37a'
+const BASE_TERRAIN_IMAGERY_COLOR = '#1d242d'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type TerrainShape = 'surface' | 'solid'
@@ -22,7 +23,7 @@ export type TerrainOptions = {
 
 export class TerrainModel implements Plugin {
   readonly exaggeration = signal(20)
-  readonly shape = signal<TerrainShape>('surface')
+  readonly shape = signal<TerrainShape>('solid')
   readonly quality = signal<Quality>(512)
   readonly smooth = signal(true)
 
@@ -165,9 +166,12 @@ export class TerrainModel implements Plugin {
   setTexture(texture: THREE.Texture | null): void {
     const material = this.#mesh?.material[0]
     if (!material) return
+    const baseMaterial = this.#mesh?.material[1]
     material.map = texture
     material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
+    baseMaterial?.color.set(texture ? BASE_TERRAIN_IMAGERY_COLOR : BASE_TERRAIN_COLOR)
     material.needsUpdate = true
+    baseMaterial && (baseMaterial.needsUpdate = true)
     this.ctx.viewer.value?.requestRender()
   }
 
