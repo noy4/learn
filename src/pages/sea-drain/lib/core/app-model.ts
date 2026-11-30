@@ -59,13 +59,13 @@ export class AppModel {
     this.imagery.setSources(dataset.imagery)
   }
 
+  /** Synchronize the connection state between the canvas and viewer. */
   #syncViewer(): () => void {
     return effect(() => {
       const canvas = this.canvas.value
 
       if (this.#canvasEl !== canvas) {
-        this.#detachViewer()
-        this.#disposeViewerResources()
+        this.#detach()
         this.#canvasEl = canvas
         if (canvas)
           this.viewer.value = new Viewer(canvas, { view: INITIAL_VIEW })
@@ -73,19 +73,22 @@ export class AppModel {
     })
   }
 
+  /** Detach the complete viewer setup. */
+  #detach(): void {
+    this.#disposeViewerResources()
+    this.#detachViewer()
+  }
+
+  /** Dispose rendering resources associated with the viewer. */
   #disposeViewerResources(): void {
     this.terrain.dispose()
     this.plugins.forEach((p) => p.dispose())
   }
 
+  /** Detach the viewer from its canvas. */
   #detachViewer(): void {
     this.viewer.value?.dispose()
     this.viewer.value = null
     this.#canvasEl = null
-  }
-
-  #detach(): void {
-    this.#disposeViewerResources()
-    this.#detachViewer()
   }
 }
