@@ -18,15 +18,22 @@ export class SeaDrainPlugin implements Plugin {
   constructor(private readonly ctx: AppModel) { }
 
   subscribe(): () => void {
-    return effect(() => {
-      this.setMinSeaLevel(this.ctx.terrain.selected.value?.min ?? 0)
-      this.#updateSurface()
-    })
+    const { terrain } = this.ctx
+    const disposers = [
+      // sync min sea level
+      effect(() => {
+        this.#setMinSeaLevel(terrain.selected.value?.min)
+      }),
+      effect(() => this.#updateSurface()),
+    ]
+    return () => disposers.forEach((fn) => fn())
   }
 
-  setMinSeaLevel(value: number): void {
-    this.minSeaLevel.value = Math.min(0, value)
-    this.setSeaLevel(this.seaLevel.value)
+  #setMinSeaLevel(value = 0): void {
+    const minSeaLevel = Math.min(0, value)
+    if (minSeaLevel === this.minSeaLevel.peek()) return
+    this.minSeaLevel.value = minSeaLevel
+    this.setSeaLevel(this.seaLevel.peek())
   }
 
   togglePlayback(): void {
