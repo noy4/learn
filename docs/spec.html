@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="created_at" content="2026-11-28T02:00:00+09:00">
-<meta name="updated_at" content="2026-11-29T16:28:00+09:00">
+<meta name="updated_at" content="2026-11-30T10:27:00+09:00">
 <title>Relief Viewer | Spec</title>
 <link rel="icon" href="https://api.iconify.design/mdi/image-filter-hdr.svg?color=%234465DB">
 <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
@@ -106,12 +106,12 @@ npm run build:previews -- --force</pre>
 <section>
   <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
   <div class="grid">
-    <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewerを統合。selection・canvas・再構築を同期する。</p><div class="meta">sea-drain/lib/app-model.ts</div></div>
-    <div class="card"><h4>TerrainModel</h4><p>標高ソース、品質、平滑化、高さ誇張を管理し、選択データの読込を制御。</p><div class="meta">sea-drain/lib/terrain-model.ts</div></div>
-    <div class="card"><h4>ImageryModel</h4><p>dataset.jsonから利用可能な画像を列挙し、選択状態とロード状態を保持。</p><div class="meta">sea-drain/lib/imagery-model.ts</div></div>
-    <div class="card"><h4>TextureController</h4><p>テクスチャの読込・キャッシュ・material差し替え・disposeを管理。</p><div class="meta">sea-drain/lib/texture-controller.ts</div></div>
-    <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、resize、需要時描画を担当。</p><div class="meta">sea-drain/lib/viewer.ts</div></div>
-    <div class="card"><h4>UI</h4><p>Hud、ControlPanel、SourcePanel、Attribution、LoadingOverlayで状態を表示・操作。</p><div class="meta">sea-drain/components</div></div>
+    <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain/lib/core/app-model.ts</div></div>
+    <div class="card"><h4>TerrainModel</h4><p>標高データ、品質、平滑化、高さ誇張に加え、地形メッシュとmaterialを管理。</p><div class="meta">sea-drain/lib/core/terrain-model.ts</div></div>
+    <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、テクスチャ読込・キャッシュ、地形materialへの適用を管理。</p><div class="meta">sea-drain/lib/core/imagery-model.ts</div></div>
+    <div class="card"><h4>ControlPanelHost</h4><p>Pluginから登録されたUI contributionをsection別にmount・disposeする。</p><div class="meta">sea-drain/lib/core/control-panel-host.ts</div></div>
+    <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、resize、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
+    <div class="card"><h4>Plugin UI</h4><p>SeaDrainとExtremeMarkerの状態・描画・React UIを各pluginディレクトリへ集約。</p><div class="meta">sea-drain/lib/plugins</div></div>
   </div>
   <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>主要ファイル</h3>
   <pre>learn/
@@ -130,6 +130,13 @@ npm run build:previews -- --force</pre>
         ├── index.astro
         ├── sea-drain-base/
         ├── sea-drain/
+        │   ├── components/
+        │   └── lib/
+        │       ├── core/
+        │       ├── data/
+        │       └── plugins/
+        │           ├── sea-drain/
+        │           └── extreme-marker/
         ├── relief-new-panel/
         ├── relief-lab/
         ├── relief-wide/
@@ -170,7 +177,7 @@ npm run build:previews -- --force</pre>
 <footer>
   <p><strong>出典:</strong> 国土地理院 標高タイル / Esri World Imagery / Terrarium</p>
   <p>Esri利用時は <code>Esri, Maxar, Earthstar Geographics</code> を表示する。</p>
-  <p class="meta">Relief Viewer SPEC · Learn · updated 2026-11-29</p>
+  <p class="meta">Relief Viewer SPEC · Learn · updated 2026-11-30</p>
 </footer>
 </div></body>
 </html>
