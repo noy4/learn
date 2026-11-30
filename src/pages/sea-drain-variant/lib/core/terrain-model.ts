@@ -6,7 +6,7 @@ import type { AppModel } from './app-model'
 import { buildGeometry, buildSolidGeometry, type Quality } from './terrain-geometry'
 import type { Plugin } from './plugin'
 
-const BASE_TERRAIN_COLOR = '#6f8fa0'
+const BASE_TERRAIN_COLOR = '#b8a37a'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type TerrainShape = 'surface' | 'solid'
@@ -168,7 +168,7 @@ export class TerrainModel implements Plugin {
           side: THREE.DoubleSide,
         })
         const baseMaterial = new THREE.MeshStandardMaterial({
-          color: '#34444d',
+          color: BASE_TERRAIN_COLOR,
           roughness: 1,
           metalness: 0,
           side: THREE.DoubleSide,
