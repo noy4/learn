@@ -41,7 +41,7 @@ export class TerrainModel implements Plugin {
 
   #token = 0
   #built: TerrainOptions | null = null
-  #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[]> | null = null
+  #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial[]> | null = null
 
   constructor(private readonly ctx: AppModel) { }
 
@@ -52,7 +52,7 @@ export class TerrainModel implements Plugin {
   setSource(id: string): void { this.selectedId.value = id }
 
   setTexture(texture: THREE.Texture | null): void {
-    const material = Array.isArray(this.#mesh?.material) ? this.#mesh.material[0] : this.#mesh?.material
+    const material = this.#mesh?.material[0]
     if (!material) return
     material.map = texture
     material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
@@ -118,8 +118,7 @@ export class TerrainModel implements Plugin {
     if (!this.#mesh) return
     this.#mesh.removeFromParent()
     this.#mesh.geometry.dispose()
-    const materials = Array.isArray(this.#mesh.material) ? this.#mesh.material : [this.#mesh.material]
-    materials.forEach((v) => v.dispose())
+    this.#mesh.material.forEach((material) => material.dispose())
     this.#mesh = null
     this.geometry.value = null
     this.#built = null
