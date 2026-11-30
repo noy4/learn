@@ -3,7 +3,6 @@ import { createAttributions } from './attributions'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
-import { ImageryTexturePlugin } from './imagery-texture-plugin'
 import { SeaDrainPlugin } from './sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
 import { Viewer } from './viewer'
@@ -20,13 +19,12 @@ const INITIAL_VIEW = {
  */
 export class AppModel {
   readonly dataset = new DatasetModel()
-  readonly imagery = new ImageryModel()
   readonly viewer = signal<Viewer | null>(null)
   readonly terrain = new TerrainModel(this)
-  readonly imageryTexture = new ImageryTexturePlugin(this)
+  readonly imagery = new ImageryModel(this)
   readonly seaDrain = new SeaDrainPlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [this.imageryTexture, this.seaDrain, this.extremeMarkers]
+  readonly plugins = [this.seaDrain, this.extremeMarkers]
 
   readonly attributions = createAttributions(this.terrain, this.imagery)
 
@@ -41,6 +39,7 @@ export class AppModel {
     const disposers = [
       this.#syncViewer(),
       this.terrain.subscribe(),
+      this.imagery.subscribe(),
       ...this.plugins.map((p) => p.subscribe()),
     ]
     this.load()
@@ -82,6 +81,7 @@ export class AppModel {
   /** Dispose rendering resources associated with the viewer. */
   #disposeViewerResources(): void {
     this.terrain.dispose()
+    this.imagery.dispose()
     this.plugins.forEach((p) => p.dispose())
   }
 

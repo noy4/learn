@@ -4,7 +4,7 @@ import type { Dataset } from '../data/dataset'
 import { loadElevationSource, type Elevation } from '../data/elevation'
 import type { AppModel } from './app-model'
 import { buildGeometry, type Quality } from './terrain-geometry'
-import { BASE_TERRAIN_COLOR } from './imagery-texture-plugin'
+import { BASE_TERRAIN_COLOR } from './imagery-model'
 import type { Plugin } from './plugin'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
