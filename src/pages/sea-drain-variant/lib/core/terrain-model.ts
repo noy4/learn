@@ -51,16 +51,6 @@ export class TerrainModel implements Plugin {
   toggleSmooth(): void { this.smooth.value = !this.smooth.value }
   setSource(id: string): void { this.selectedId.value = id }
 
-  setTexture(texture: THREE.Texture | null): void {
-    const material = this.#mesh?.material[0]
-    if (!material) return
-    material.map = texture
-    material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
-    material.needsUpdate = true
-    this.ctx.viewer.value?.requestRender()
-  }
-
-
   setElevation(elevation: Elevation): void {
     batch(() => {
       this.elevation.value = elevation
@@ -83,10 +73,6 @@ export class TerrainModel implements Plugin {
       disposers.forEach((fn) => fn())
       this.#invalidateLoad()
     }
-  }
-
-  #invalidateLoad(): void {
-    this.#token += 1
   }
 
   async load(): Promise<void> {
@@ -114,14 +100,8 @@ export class TerrainModel implements Plugin {
     }
   }
 
-  dispose(): void {
-    if (!this.#mesh) return
-    this.#mesh.removeFromParent()
-    this.#mesh.geometry.dispose()
-    this.#mesh.material.forEach((material) => material.dispose())
-    this.#mesh = null
-    this.geometry.value = null
-    this.#built = null
+  #invalidateLoad(): void {
+    this.#token += 1
   }
 
   #update(): void {
@@ -180,5 +160,24 @@ export class TerrainModel implements Plugin {
     }
 
     viewer.requestRender()
+  }
+
+  setTexture(texture: THREE.Texture | null): void {
+    const material = this.#mesh?.material[0]
+    if (!material) return
+    material.map = texture
+    material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
+    material.needsUpdate = true
+    this.ctx.viewer.value?.requestRender()
+  }
+
+  dispose(): void {
+    if (!this.#mesh) return
+    this.#mesh.removeFromParent()
+    this.#mesh.geometry.dispose()
+    this.#mesh.material.forEach((material) => material.dispose())
+    this.#mesh = null
+    this.geometry.value = null
+    this.#built = null
   }
 }
