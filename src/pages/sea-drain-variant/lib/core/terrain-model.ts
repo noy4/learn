@@ -164,14 +164,14 @@ export class TerrainModel implements Plugin {
   }
 
   setTexture(texture: THREE.Texture | null): void {
-    const material = this.#mesh?.material[0]
-    if (!material) return
+    const surfaceMaterial = this.#mesh?.material[0]
     const baseMaterial = this.#mesh?.material[1]
-    material.map = texture
-    material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
-    baseMaterial?.color.set(texture ? BASE_TERRAIN_IMAGERY_COLOR : BASE_TERRAIN_COLOR)
-    material.needsUpdate = true
-    baseMaterial && (baseMaterial.needsUpdate = true)
+    if (!surfaceMaterial || !baseMaterial) return
+    surfaceMaterial.map = texture
+    surfaceMaterial.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
+    surfaceMaterial.needsUpdate = true
+    baseMaterial.color.set(texture ? BASE_TERRAIN_IMAGERY_COLOR : BASE_TERRAIN_COLOR)
+    baseMaterial.needsUpdate = true
     this.ctx.viewer.value?.requestRender()
   }
 
