@@ -1,8 +1,8 @@
-import { signal } from '@preact/signals-react'
+import { persisted } from '#lib/persisted'
 import type { CommandsHost } from './command'
 
 export class SidebarModel {
-  readonly open = signal(true)
+  readonly open = persisted('sea-drain:sidebar-open', false)
 
   setOpen = (open: boolean): void => {
     this.open.value = open
