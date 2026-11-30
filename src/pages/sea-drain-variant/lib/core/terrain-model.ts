@@ -8,6 +8,7 @@ import { BASE_TERRAIN_COLOR } from './imagery-model'
 import type { Plugin } from './plugin'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
+export type TerrainShape = 'surface' | 'solid'
 
 export type TerrainOptions = {
   dataset: Dataset
@@ -19,6 +20,7 @@ export type TerrainOptions = {
 
 export class TerrainModel implements Plugin {
   readonly exaggeration = signal(20)
+  readonly shape = signal<TerrainShape>('surface')
   readonly quality = signal<Quality>(512)
   readonly smooth = signal(true)
 
@@ -44,6 +46,10 @@ export class TerrainModel implements Plugin {
 
   setExaggeration(value: number): void {
     this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)))
+  }
+
+  setShape(shape: TerrainShape): void {
+    this.shape.value = shape
   }
 
   setQuality(value: Quality): void {

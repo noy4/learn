@@ -1,9 +1,10 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from 'cn'
 import IconImage from '~icons/lucide/image'
 import IconMountain from '~icons/lucide/mountain'
 import type { AppModel } from '../lib/core/app-model'
 import { SectionTitle } from './Controls'
+import { ToggleButton } from './ui/toggle-button'
 
 export function SourcePanel({ model }: { model: AppModel }) {
   const imageryNote =
@@ -27,15 +28,33 @@ export function SourcePanel({ model }: { model: AppModel }) {
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {model.terrain.sources.value.map((source) => (
-          <SourceButton
+          <ToggleButton
             key={source.id}
             active={source.id === model.terrain.selectedId.value}
             onClick={() => model.terrain.setSource(source.id)}
             disabled={model.terrain.status.value !== 'ready'}
           >
             {source.label}
-          </SourceButton>
+          </ToggleButton>
         ))}
+      </div>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2.5 border-b pb-1.5 text-sm text-muted">
+        <span>形状</span>
+      </div>
+      <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+        <ToggleButton
+          active={model.terrain.shape.value === 'surface'}
+          onClick={() => model.terrain.setShape('surface')}
+        >
+          Surface
+        </ToggleButton>
+        <ToggleButton
+          active={model.terrain.shape.value === 'solid'}
+          onClick={() => model.terrain.setShape('solid')}
+        >
+          Solid
+        </ToggleButton>
       </div>
 
       {model.imagery.sources.value.length > 0 && (
@@ -48,21 +67,21 @@ export function SourcePanel({ model }: { model: AppModel }) {
             {imageryNote && <span>{imageryNote}</span>}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <SourceButton
+            <ToggleButton
               active={model.imagery.selectedId.value === ''}
               onClick={() => model.imagery.select('')}
             >
               なし
-            </SourceButton>
+            </ToggleButton>
             {model.imagery.sources.value.map((source) => (
-              <SourceButton
+              <ToggleButton
                 key={source.id}
                 active={source.id === model.imagery.selectedId.value}
                 onClick={() => model.imagery.select(source.id)}
                 title={source.label}
               >
                 {source.label}
-              </SourceButton>
+              </ToggleButton>
             ))}
           </div>
         </>
@@ -78,27 +97,5 @@ function SourceRoot({ children }: { children: ReactNode }) {
     <div className="pointer-events-auto">
       {children}
     </div>
-  )
-}
-
-function SourceButton({
-  active = false,
-  className,
-  ...props
-}: ComponentProps<'button'> & { active?: boolean }) {
-  const tone = active
-    ? 'border-accent bg-accent text-on-accent'
-    : 'bg-transparent text-text enabled:hover:border-accent enabled:hover:text-accent'
-
-  return (
-    <button
-      {...props}
-      type="button"
-      className={cn(
-        'cursor-pointer rounded-sm border px-2 py-1 text-sm tabular-nums disabled:cursor-default disabled:opacity-45',
-        tone,
-        className,
-      )}
-    />
   )
 }
