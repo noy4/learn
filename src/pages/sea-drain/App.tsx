@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from 'cn'
-import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from '../../components/ui/sidebar'
+import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from './components/ui/sidebar'
 import { useModel } from '../../lib/use-model'
 import { Attribution } from './components/Attribution'
 import { Hud } from './components/Hud'
