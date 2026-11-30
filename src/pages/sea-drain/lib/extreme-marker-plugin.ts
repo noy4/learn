@@ -1,18 +1,33 @@
-import { signal } from '@preact/signals-react'
+import { effect, signal } from '@preact/signals-react'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import type { PluginContext } from './plugin-context'
+import type { AppModel } from './app-model'
+import type { Plugin } from './plugin'
 
-export class ExtremeMarkerPlugin {
+export class ExtremeMarkerPlugin implements Plugin {
   readonly visible = signal(true)
 
   #group: THREE.Group | null = null
+
+  constructor(private readonly ctx: AppModel) {}
+
+  subscribe(): () => void {
+    return effect(() => this.#update())
+  }
 
   toggle(): void {
     this.visible.value = !this.visible.value
   }
 
-  update({ viewer, dataset, heights, exaggeration }: PluginContext): void {
+  #update(): void {
+    const viewer = this.ctx.viewerSession.viewer.value
+    const dataset = this.ctx.dataset.dataset.value
+    const heights = this.ctx.terrain.heights.value
+    const exaggeration = this.ctx.terrain.exaggeration.value
+    this.visible.value
+
+    if (!viewer || !dataset || !heights) return
+
     let minIndex = 0
     let maxIndex = 0
     for (let i = 1; i < heights.length; i++) {
