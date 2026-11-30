@@ -10,10 +10,10 @@ import type { Plugin } from '../../core/plugin'
 
 const PLAYBACK_SPEED = 500
 
-export type WaterStyle = 'surface' | 'depth'
+export type WaterStyle = 'transparent' | 'depth'
 
 export class SeaDrainPlugin implements Plugin {
-  readonly waterStyle = signal<WaterStyle>('surface')
+  readonly waterStyle = signal<WaterStyle>('transparent')
   readonly seaLevel = signal(0)
   readonly minSeaLevel = signal(0)
   readonly playing = signal(false)

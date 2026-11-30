@@ -1,8 +1,8 @@
 import type { SeaDrainPlugin, WaterStyle } from './sea-drain-plugin'
 import { ToggleButton } from '../../../components/ui/toggle-button'
 
-const styles: readonly { id: WaterStyle; label: string }[] = [
-  { id: 'surface', label: 'Surface' },
+const styles: { id: WaterStyle; label: string }[] = [
+  { id: 'transparent', label: 'Transparent' },
   { id: 'depth', label: 'Depth' },
 ]
 
