@@ -109,8 +109,10 @@ npm run build:previews -- --force</pre>
     <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain/lib/core/app-model.ts</div></div>
     <div class="card"><h4>TerrainModel</h4><p>標高データ、品質、平滑化、高さ誇張に加え、地形メッシュとmaterialを管理。</p><div class="meta">sea-drain/lib/core/terrain-model.ts</div></div>
     <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、テクスチャ読込・キャッシュ、地形materialへの適用を管理。</p><div class="meta">sea-drain/lib/core/imagery-model.ts</div></div>
-    <div class="card"><h4>ControlPanelHost</h4><p>Pluginから登録されたUI contributionをsection別にmount・disposeする。</p><div class="meta">sea-drain/lib/core/control-panel-host.ts</div></div>
-    <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、resize、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
+      <div class="card"><h4>ControlPanelHost</h4><p>Pluginから登録されたUI contributionをsection別にmount・disposeする。</p><div class="meta">sea-drain/lib/core/control-panel-host.ts</div></div>
+      <div class="card"><h4>CommandHost / Palette</h4><p>Commandの登録・実行・ショートカット・検索UIを分離。Pluginや画面モデルから機能を追加できる。</p><div class="meta">sea-drain/lib/core/command-host.ts · CommandPalette.tsx</div></div>
+      <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、ResizeObserver、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
+
     <div class="card"><h4>Plugin UI</h4><p>SeaDrainとExtremeMarkerの状態・描画・React UIを各pluginディレクトリへ集約。</p><div class="meta">sea-drain/lib/plugins</div></div>
   </div>
   <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>主要ファイル</h3>
