@@ -42,7 +42,7 @@ export default function App() {
       </SidebarInset>
 
       <Sidebar>
-        <SidebarTrigger side="right" />
+        <SidebarTrigger side="right" className="top-1 right-1" />
       </Sidebar>
     </SidebarProvider>
   )
