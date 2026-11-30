@@ -27,8 +27,9 @@ export class AppModel {
   readonly waterSurface = new WaterSurfacePlugin()
   readonly viewerSession = new ViewerSession({ view: INITIAL_VIEW })
   readonly terrainPlugin = new TerrainPlugin(this)
+  readonly imageryTexture = new ImageryTexturePlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [this.terrainPlugin, this.extremeMarkers]
+  readonly plugins = [this.terrainPlugin, this.imageryTexture, this.extremeMarkers]
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -39,16 +40,6 @@ export class AppModel {
 
   setCanvas = (el: HTMLCanvasElement | null): void => {
     this.canvas.value = el
-  }
-
-  #imageryTexture: ImageryTexturePlugin
-
-  constructor() {
-    this.#imageryTexture = new ImageryTexturePlugin({
-      onStatus: (status) => {
-        this.imagery.status.value = status
-      },
-    })
   }
 
   subscribe(): () => void {
@@ -87,17 +78,7 @@ export class AppModel {
       if (this.viewerSession.setCanvas(canvas))
         this.#disposePlugins()
       const viewer = this.viewerSession.viewer.value
-      if (viewer && dataset && heights) {
-        const material = this.terrainPlugin.material
-        if (material) {
-          this.#imageryTexture.update({
-            viewer,
-            material,
-            source: this.imagery.selected.value ?? null,
-          })
-        }
-      }
-      const geometry = this.terrainPlugin.geometry
+      const geometry = this.terrainPlugin.geometry.value
       if (viewer && geometry && dataset) {
         this.waterSurface.update({
           viewer,
@@ -111,7 +92,6 @@ export class AppModel {
   }
 
   #disposePlugins(): void {
-    this.#imageryTexture.dispose()
     this.waterSurface.dispose()
     this.plugins.forEach((plugin) => plugin.dispose())
   }

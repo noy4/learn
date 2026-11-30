@@ -1,4 +1,4 @@
-import { effect } from '@preact/signals-react'
+import { effect, signal } from '@preact/signals-react'
 import * as THREE from 'three'
 import type { AppModel } from './app-model'
 import type { Dataset } from './data/dataset'
@@ -15,18 +15,13 @@ export type TerrainOptions = {
 }
 
 export class TerrainPlugin implements Plugin {
+  readonly geometry = signal<THREE.BufferGeometry | null>(null)
+  readonly material = signal<THREE.MeshStandardMaterial | null>(null)
+
   #built: TerrainOptions | null = null
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
 
   constructor(private readonly ctx: AppModel) {}
-
-  get geometry(): THREE.BufferGeometry | null {
-    return this.#mesh?.geometry ?? null
-  }
-
-  get material(): THREE.MeshStandardMaterial | null {
-    return this.#mesh?.material ?? null
-  }
 
   subscribe(): () => void {
     return effect(() => this.#update())
@@ -65,6 +60,8 @@ export class TerrainPlugin implements Plugin {
         this.#mesh = new THREE.Mesh(geometry, material)
         viewer.scene.add(this.#mesh)
       }
+      this.geometry.value = this.#mesh.geometry
+      this.material.value = this.#mesh.material
       this.#built = options
     }
 
@@ -77,6 +74,8 @@ export class TerrainPlugin implements Plugin {
     this.#mesh.geometry.dispose()
     this.#mesh.material.dispose()
     this.#mesh = null
+    this.geometry.value = null
+    this.material.value = null
     this.#built = null
   }
 }

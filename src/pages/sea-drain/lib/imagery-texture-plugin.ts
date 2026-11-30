@@ -1,34 +1,32 @@
+import { effect } from '@preact/signals-react'
 import * as THREE from 'three'
+import type { AppModel } from './app-model'
 import { loadImagery, type ImagerySourceEntry } from './data/imagery'
-import type { PluginContext } from './plugin-context'
-
-type TextureStatus = 'idle' | 'loading' | 'ready' | 'error'
-
-type ImageryTexturePluginOptions = {
-  onStatus: (status: TextureStatus) => void
-}
-
-type ImageryTextureContext = Pick<PluginContext, 'viewer'> & {
-  material: THREE.MeshStandardMaterial
-  source: ImagerySourceEntry | null
-}
+import type { Plugin } from './plugin'
+import type { Viewer } from './viewer'
 
 export const BASE_TERRAIN_COLOR = '#6f8fa0'
 
-export class ImageryTexturePlugin {
+export class ImageryTexturePlugin implements Plugin {
   #material: THREE.MeshStandardMaterial | null = null
   #texture: THREE.Texture | null = null
   #textureId = ''
   #token = 0
   #cache = new Map<string, THREE.Texture>()
-  #onStatus: (status: TextureStatus) => void
-  #viewer: PluginContext['viewer'] | null = null
+  #viewer: Viewer | null = null
 
-  constructor({ onStatus }: ImageryTexturePluginOptions) {
-    this.#onStatus = onStatus
+  constructor(private readonly ctx: AppModel) {}
+
+  subscribe(): () => void {
+    return effect(() => this.#update())
   }
 
-  update({ viewer, material, source }: ImageryTextureContext): void {
+  #update(): void {
+    const viewer = this.ctx.viewerSession.viewer.value
+    const material = this.ctx.terrainPlugin.material.value
+    const source = this.ctx.imagery.selected.value ?? null
+
+    if (!viewer || !material) return
     this.#viewer = viewer
     this.#material = material
     this.#setTexture(this.#texture)
@@ -48,7 +46,7 @@ export class ImageryTexturePlugin {
     this.#texture = null
     for (const texture of this.#cache.values()) texture.dispose()
     this.#cache.clear()
-    this.#onStatus('idle')
+    this.ctx.imagery.status.value = 'idle'
   }
 
   #select(source: ImagerySourceEntry | null): void {
@@ -59,7 +57,7 @@ export class ImageryTexturePlugin {
       this.#textureId = ''
       this.#token += 1
       this.#setTexture(null)
-      this.#onStatus('idle')
+      this.ctx.imagery.status.value = 'idle'
       return
     }
 
@@ -69,12 +67,12 @@ export class ImageryTexturePlugin {
     const cached = this.#cache.get(id)
     if (cached) {
       this.#setTexture(cached)
-      this.#onStatus('ready')
+      this.ctx.imagery.status.value = 'ready'
       return
     }
 
     this.#setTexture(null)
-    this.#onStatus('loading')
+    this.ctx.imagery.status.value = 'loading'
     loadImagery(source)
       .then((texture) => {
         if (token !== this.#token) {
@@ -83,11 +81,11 @@ export class ImageryTexturePlugin {
         }
         this.#cache.set(id, texture)
         this.#setTexture(texture)
-        this.#onStatus('ready')
+        this.ctx.imagery.status.value = 'ready'
       })
       .catch(() => {
         if (token !== this.#token) return
-        this.#onStatus('error')
+        this.ctx.imagery.status.value = 'error'
       })
   }
 
