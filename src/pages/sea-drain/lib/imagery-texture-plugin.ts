@@ -22,7 +22,7 @@ export class ImageryTexturePlugin implements Plugin {
   }
 
   #update(): void {
-    const viewer = this.ctx.viewerSession.viewer.value
+    const viewer = this.ctx.viewer.value
     const material = this.ctx.terrainPlugin.material.value
     const source = this.ctx.imagery.selected.value ?? null
 

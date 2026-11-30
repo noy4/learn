@@ -6,7 +6,7 @@ import { ImageryTexturePlugin } from './imagery-texture-plugin'
 import { SeaDrainModel } from './sea-drain-model'
 import { TerrainModel } from './terrain-model'
 import { TerrainPlugin } from './terrain-plugin'
-import { ViewerSession } from './viewer-session'
+import { Viewer } from './viewer'
 import { WaterSurfacePlugin } from './water-surface-plugin'
 
 const INITIAL_VIEW = {
@@ -24,7 +24,7 @@ export class AppModel {
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
   readonly seaDrain = new SeaDrainModel()
-  readonly viewerSession = new ViewerSession({ view: INITIAL_VIEW })
+  readonly viewer = signal<Viewer | null>(null)
   readonly terrainPlugin = new TerrainPlugin(this)
   readonly imageryTexture = new ImageryTexturePlugin(this)
   readonly waterSurface = new WaterSurfacePlugin(this)
@@ -42,6 +42,7 @@ export class AppModel {
   ].filter((v): v is string => Boolean(v)))
 
   readonly canvas = signal<HTMLCanvasElement | null>(null)
+  #canvasEl: HTMLCanvasElement | null = null
 
   setCanvas = (el: HTMLCanvasElement | null): void => {
     this.canvas.value = el
@@ -76,7 +77,13 @@ export class AppModel {
       const minElevation = this.terrain.selected.value?.min ?? 0
       this.seaDrain.setMinSeaLevel(minElevation)
 
-      if (this.viewerSession.setCanvas(canvas)) this.#disposePlugins()
+      if (this.#canvasEl !== canvas) {
+        this.#detachViewer()
+        this.#disposePlugins()
+        this.#canvasEl = canvas
+        if (canvas)
+          this.viewer.value = new Viewer(canvas, { view: INITIAL_VIEW })
+      }
     })
   }
 
@@ -84,8 +91,14 @@ export class AppModel {
     this.plugins.forEach((plugin) => plugin.dispose())
   }
 
+  #detachViewer(): void {
+    this.viewer.value?.dispose()
+    this.viewer.value = null
+    this.#canvasEl = null
+  }
+
   #detach(): void {
     this.#disposePlugins()
-    this.viewerSession.dispose()
+    this.#detachViewer()
   }
 }

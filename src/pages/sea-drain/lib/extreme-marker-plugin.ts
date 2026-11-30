@@ -20,7 +20,7 @@ export class ExtremeMarkerPlugin implements Plugin {
   }
 
   #update(): void {
-    const viewer = this.ctx.viewerSession.viewer.value
+    const viewer = this.ctx.viewer.value
     const dataset = this.ctx.dataset.dataset.value
     const heights = this.ctx.terrain.heights.value
     const exaggeration = this.ctx.terrain.exaggeration.value

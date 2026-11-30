@@ -14,7 +14,7 @@ export class WaterSurfacePlugin implements Plugin {
   }
 
   #update(): void {
-    const viewer = this.ctx.viewerSession.viewer.value
+    const viewer = this.ctx.viewer.value
     const terrain = this.ctx.terrainPlugin.geometry.value
     const dataset = this.ctx.dataset.dataset.value
     const seaLevel = this.ctx.seaDrain.seaLevel.value
