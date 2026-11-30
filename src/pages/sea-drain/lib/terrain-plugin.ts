@@ -1,8 +1,10 @@
+import { effect } from '@preact/signals-react'
 import * as THREE from 'three'
+import type { AppModel } from './app-model'
 import type { Dataset } from './data/dataset'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { BASE_TERRAIN_COLOR } from './imagery-texture-plugin'
-import type { PluginContext } from './plugin-context'
+import type { Plugin } from './plugin'
 
 export type TerrainOptions = {
   dataset: Dataset
@@ -12,11 +14,11 @@ export type TerrainOptions = {
   exaggeration: number
 }
 
-type TerrainContext = PluginContext & Omit<TerrainOptions, 'dataset' | 'heights' | 'exaggeration'>
-
-export class TerrainPlugin {
+export class TerrainPlugin implements Plugin {
   #built: TerrainOptions | null = null
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
+
+  constructor(private readonly ctx: AppModel) {}
 
   get geometry(): THREE.BufferGeometry | null {
     return this.#mesh?.geometry ?? null
@@ -26,7 +28,20 @@ export class TerrainPlugin {
     return this.#mesh?.material ?? null
   }
 
-  update({ viewer, ...options }: TerrainContext): void {
+  subscribe(): () => void {
+    return effect(() => this.#update())
+  }
+
+  #update(): void {
+    const viewer = this.ctx.viewerSession.viewer.value
+    const dataset = this.ctx.dataset.dataset.value
+    const heights = this.ctx.terrain.heights.value
+    const exaggeration = this.ctx.terrain.exaggeration.value
+    const quality = this.ctx.terrain.quality.value
+    const smooth = this.ctx.terrain.smooth.value
+
+    if (!viewer || !dataset || !heights) return
+    const options = { dataset, heights, exaggeration, quality, smooth }
     const stale =
       !this.#mesh ||
       this.#built?.dataset !== options.dataset ||

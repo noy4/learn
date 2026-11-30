@@ -24,11 +24,11 @@ export class AppModel {
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
   readonly seaDrain = new SeaDrainModel()
-  readonly terrainPlugin = new TerrainPlugin()
   readonly waterSurface = new WaterSurfacePlugin()
   readonly viewerSession = new ViewerSession({ view: INITIAL_VIEW })
+  readonly terrainPlugin = new TerrainPlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [this.extremeMarkers]
+  readonly plugins = [this.terrainPlugin, this.extremeMarkers]
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -78,8 +78,6 @@ export class AppModel {
     return effect(() => {
       const canvas = this.canvas.value
       const exaggeration = this.terrain.exaggeration.value
-      const quality = this.terrain.quality.value
-      const smooth = this.terrain.smooth.value
       const dataset = this.dataset.dataset.value
       const heights = this.terrain.heights.value
       const minElevation = this.terrain.selected.value?.min ?? 0
@@ -90,13 +88,6 @@ export class AppModel {
         this.#disposePlugins()
       const viewer = this.viewerSession.viewer.value
       if (viewer && dataset && heights) {
-        const context = {
-          viewer,
-          dataset,
-          heights,
-          exaggeration,
-        }
-        this.terrainPlugin.update({ ...context, quality, smooth })
         const material = this.terrainPlugin.material
         if (material) {
           this.#imageryTexture.update({
@@ -121,7 +112,6 @@ export class AppModel {
 
   #disposePlugins(): void {
     this.#imageryTexture.dispose()
-    this.terrainPlugin.dispose()
     this.waterSurface.dispose()
     this.plugins.forEach((plugin) => plugin.dispose())
   }
