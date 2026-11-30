@@ -7,7 +7,6 @@ export class CommandPaletteModel {
   readonly open = signal(false)
   readonly query = signal('')
   readonly selectedIndex = signal(0)
-  #input: HTMLInputElement | null = null
 
   constructor(private readonly commands: CommandHost) { }
 
@@ -33,7 +32,6 @@ export class CommandPaletteModel {
   })
 
   setInput = (input: HTMLInputElement | null): void => {
-    this.#input = input
     if (input) requestAnimationFrame(() => input.focus())
   }
 
