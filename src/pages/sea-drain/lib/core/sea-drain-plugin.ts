@@ -76,7 +76,7 @@ export class SeaDrainPlugin implements Plugin {
 
   #updateSurface(): void {
     const viewer = this.ctx.viewer.value
-    const terrain = this.ctx.terrainPlugin.geometry.value
+    const terrain = this.ctx.terrain.geometry.value
     const dataset = this.ctx.dataset.dataset.value
     const seaLevel = this.seaLevel.value
     const exaggeration = this.ctx.terrain.exaggeration.value

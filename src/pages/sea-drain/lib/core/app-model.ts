@@ -6,7 +6,6 @@ import { ImageryModel } from './imagery-model'
 import { ImageryTexturePlugin } from './imagery-texture-plugin'
 import { SeaDrainPlugin } from './sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
-import { TerrainPlugin } from './terrain-plugin'
 import { Viewer } from './viewer'
 
 const INITIAL_VIEW = {
@@ -21,19 +20,13 @@ const INITIAL_VIEW = {
  */
 export class AppModel {
   readonly dataset = new DatasetModel()
-  readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
   readonly viewer = signal<Viewer | null>(null)
-  readonly terrainPlugin = new TerrainPlugin(this)
+  readonly terrain = new TerrainModel(this)
   readonly imageryTexture = new ImageryTexturePlugin(this)
   readonly seaDrain = new SeaDrainPlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [
-    this.terrainPlugin,
-    this.imageryTexture,
-    this.seaDrain,
-    this.extremeMarkers,
-  ]
+  readonly plugins = [this.imageryTexture, this.seaDrain, this.extremeMarkers]
 
   readonly attributions = createAttributions(this.terrain, this.imagery)
 
@@ -46,7 +39,7 @@ export class AppModel {
 
   subscribe(): () => void {
     const disposers = [
-      this.#syncView(),
+      this.#syncViewer(),
       this.terrain.subscribe(),
       ...this.plugins.map((p) => p.subscribe()),
     ]
@@ -66,13 +59,13 @@ export class AppModel {
     this.imagery.setSources(dataset.imagery)
   }
 
-  #syncView(): () => void {
+  #syncViewer(): () => void {
     return effect(() => {
       const canvas = this.canvas.value
 
       if (this.#canvasEl !== canvas) {
         this.#detachViewer()
-        this.#disposePlugins()
+        this.#disposeViewerResources()
         this.#canvasEl = canvas
         if (canvas)
           this.viewer.value = new Viewer(canvas, { view: INITIAL_VIEW })
@@ -80,7 +73,8 @@ export class AppModel {
     })
   }
 
-  #disposePlugins(): void {
+  #disposeViewerResources(): void {
+    this.terrain.dispose()
     this.plugins.forEach((p) => p.dispose())
   }
 
@@ -91,7 +85,7 @@ export class AppModel {
   }
 
   #detach(): void {
-    this.#disposePlugins()
+    this.#disposeViewerResources()
     this.#detachViewer()
   }
 }
