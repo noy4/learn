@@ -3,9 +3,9 @@ import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import { ExtremeMarkerControl } from '../../components/ExtremeMarkerControl'
-import type { AppModel } from './app-model'
-import type { Plugin } from './plugin'
+import { ExtremeMarkerControl } from './ExtremeMarkerControl'
+import type { AppModel } from '../../core/app-model'
+import type { Plugin } from '../../core/plugin'
 
 export class ExtremeMarkerPlugin implements Plugin {
   readonly visible = signal(true)

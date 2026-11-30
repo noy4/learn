@@ -3,9 +3,9 @@ import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import { SeaDrainControls } from '../../components/SeaDrainControls'
-import type { AppModel } from './app-model'
-import type { Plugin } from './plugin'
+import { SeaDrainControls } from './SeaDrainControls'
+import type { AppModel } from '../../core/app-model'
+import type { Plugin } from '../../core/plugin'
 
 const PLAYBACK_SPEED = 500
 

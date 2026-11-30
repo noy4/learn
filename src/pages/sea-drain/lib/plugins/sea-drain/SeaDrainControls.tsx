@@ -1,7 +1,7 @@
 import IconPause from '~icons/mdi/pause'
 import IconPlay from '~icons/mdi/play'
-import type { SeaDrainPlugin } from '../lib/core/sea-drain-plugin'
-import { RangeSlider } from './Controls'
+import { RangeSlider } from '../../../components/Controls'
+import type { SeaDrainPlugin } from './sea-drain-plugin'
 
 export function SeaDrainControls({ plugin }: { plugin: SeaDrainPlugin }) {
   const seaLevel = plugin.seaLevel.value
