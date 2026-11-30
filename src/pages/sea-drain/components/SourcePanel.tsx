@@ -75,7 +75,7 @@ export function SourcePanel({ model }: { model: AppModel }) {
 
 function SourceRoot({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-auto max-w-90 rounded-lg border bg-bg-2-glass px-4 py-3.5 backdrop-blur-bg">
+    <div className="pointer-events-auto">
       {children}
     </div>
   )

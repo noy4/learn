@@ -34,7 +34,6 @@ export default function App() {
         <BottomPanels>
           <ControlPanel model={model} />
           <div className="flex min-w-0 flex-col items-end gap-2">
-            <SourcePanel model={model} />
             <Attribution model={model} />
           </div>
         </BottomPanels>
@@ -43,6 +42,9 @@ export default function App() {
 
       <Sidebar>
         <SidebarTrigger side="right" className="top-1 right-1" />
+        <div className="p-4 pt-10">
+          <SourcePanel model={model} />
+        </div>
       </Sidebar>
     </SidebarProvider>
   )

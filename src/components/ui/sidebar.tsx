@@ -50,7 +50,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<'aside
     <aside
       aria-hidden={!context.open}
       className={cn(
-        'pointer-events-auto relative z-(--z-hud) h-dvh w-80 shrink-0 overflow-hidden transition-[width] duration-200',
+        'pointer-events-auto relative z-(--z-hud) h-dvh w-80 shrink-0 overflow-hidden',
         context.side === 'left' && 'order-first',
         !context.open && 'w-0',
         'max-md:hidden',
@@ -60,7 +60,7 @@ export function Sidebar({ className, children, ...props }: ComponentProps<'aside
     >
       <div
         className={cn(
-          'absolute inset-y-1 inset-x-1 overflow-hidden rounded-md border bg-bg-2-glass backdrop-blur-bg',
+          'absolute inset-y-1 inset-x-1 min-w-72 overflow-hidden rounded-md border bg-bg-2-glass backdrop-blur-bg',
         )}
       >
         {children}
