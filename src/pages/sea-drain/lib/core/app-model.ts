@@ -7,6 +7,7 @@ import { ImageryModel } from './imagery-model'
 import type { Plugin } from './plugin'
 import { SeaDrainPlugin } from '../plugins/sea-drain/sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
+import { SidebarModel } from './sidebar'
 import { Viewer } from './viewer'
 
 const INITIAL_VIEW = {
@@ -26,6 +27,7 @@ export class AppModel {
   readonly attributions = createAttributions(this.terrain, this.imagery)
 
   readonly canvas = signal<HTMLCanvasElement | null>(null)
+  readonly sidebar = new SidebarModel()
   #canvasEl: HTMLCanvasElement | null = null
 
   constructor() {

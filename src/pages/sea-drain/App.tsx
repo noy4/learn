@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { cn } from 'cn'
+import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from '../../components/ui/sidebar'
 import { useModel } from '../../lib/use-model'
 import { Attribution } from './components/Attribution'
 import { Hud } from './components/Hud'
@@ -11,22 +13,38 @@ export default function App() {
   const model = useModel(() => new AppModel())
 
   return (
-    <div className="fixed inset-0">
-      <canvas
-        ref={model.setCanvas}
-        className="absolute inset-0 block size-full"
-        aria-label="実標高データの地形ビュー"
-      />
-      <Hud model={model} />
-      <BottomPanels>
-        <ControlPanel model={model} />
-        <div className="flex min-w-0 flex-col items-end gap-2">
-          <SourcePanel model={model} />
-          <Attribution model={model} />
-        </div>
-      </BottomPanels>
-      <LoadingOverlay model={model} />
-    </div>
+    <SidebarProvider
+      open={model.sidebar.open.value}
+      onOpenChange={model.sidebar.setOpen}
+      side="right"
+    >
+      <SidebarInset>
+        {!model.sidebar.open.value && (
+          <SidebarTrigger
+            side="right"
+            className="z-(--z-hud) max-md:hidden"
+          />
+        )}
+        <canvas
+          ref={model.setCanvas}
+          className="absolute inset-0 size-full"
+          aria-label="実標高データの地形ビュー"
+        />
+        <Hud model={model} />
+        <BottomPanels>
+          <ControlPanel model={model} />
+          <div className="flex min-w-0 flex-col items-end gap-2">
+            <SourcePanel model={model} />
+            <Attribution model={model} />
+          </div>
+        </BottomPanels>
+        <LoadingOverlay model={model} />
+      </SidebarInset>
+
+      <Sidebar>
+        <SidebarTrigger side="right" />
+      </Sidebar>
+    </SidebarProvider>
   )
 }
 
@@ -34,7 +52,7 @@ export default function App() {
 
 function BottomPanels({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-4 z-(--z-hud) flex max-h-[calc(100dvh-2rem)] items-end justify-between gap-2 overflow-y-auto max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[calc(100dvh-1rem)] max-md:flex-col">
+    <div className={cn('pointer-events-none absolute inset-x-4 bottom-4 z-(--z-hud) flex max-h-[calc(100dvh-2rem)] items-end justify-between gap-2 overflow-y-auto max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[calc(100dvh-1rem)] max-md:flex-col')}>
       {children}
     </div>
   )
