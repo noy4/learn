@@ -3,9 +3,10 @@ import * as THREE from 'three'
 import type { Dataset } from '../data/dataset'
 import { loadElevationSource, type Elevation } from '../data/elevation'
 import type { AppModel } from './app-model'
-import { buildGeometry, type Quality } from './terrain-geometry'
-import { BASE_TERRAIN_COLOR } from './imagery-model'
+import { buildGeometry, buildSolidGeometry, type Quality } from './terrain-geometry'
 import type { Plugin } from './plugin'
+
+const BASE_TERRAIN_COLOR = '#6f8fa0'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type TerrainShape = 'surface' | 'solid'
@@ -16,6 +17,7 @@ export type TerrainOptions = {
   quality: Quality
   smooth: boolean
   exaggeration: number
+  shape: TerrainShape
 }
 
 export class TerrainModel implements Plugin {
@@ -36,33 +38,28 @@ export class TerrainModel implements Plugin {
   readonly error = signal<string | null>(null)
   readonly progress = signal(0)
   readonly geometry = signal<THREE.BufferGeometry | null>(null)
-  readonly material = signal<THREE.MeshStandardMaterial | null>(null)
 
   #token = 0
   #built: TerrainOptions | null = null
-  #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
+  #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[]> | null = null
 
   constructor(private readonly ctx: AppModel) { }
 
-  setExaggeration(value: number): void {
-    this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)))
+  setExaggeration(value: number): void { this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value))) }
+  setShape(shape: TerrainShape): void { this.shape.value = shape }
+  setQuality(value: Quality): void { this.quality.value = value }
+  toggleSmooth(): void { this.smooth.value = !this.smooth.value }
+  setSource(id: string): void { this.selectedId.value = id }
+
+  setTexture(texture: THREE.Texture | null): void {
+    const material = Array.isArray(this.#mesh?.material) ? this.#mesh.material[0] : this.#mesh?.material
+    if (!material) return
+    material.map = texture
+    material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
+    material.needsUpdate = true
+    this.ctx.viewer.value?.requestRender()
   }
 
-  setShape(shape: TerrainShape): void {
-    this.shape.value = shape
-  }
-
-  setQuality(value: Quality): void {
-    this.quality.value = value
-  }
-
-  toggleSmooth(): void {
-    this.smooth.value = !this.smooth.value
-  }
-
-  setSource(id: string): void {
-    this.selectedId.value = id
-  }
 
   setElevation(elevation: Elevation): void {
     batch(() => {
@@ -83,7 +80,7 @@ export class TerrainModel implements Plugin {
       effect(() => this.#update()),
     ]
     return () => {
-      disposers.forEach((dispose) => dispose())
+      disposers.forEach((fn) => fn())
       this.#invalidateLoad()
     }
   }
@@ -121,10 +118,10 @@ export class TerrainModel implements Plugin {
     if (!this.#mesh) return
     this.#mesh.removeFromParent()
     this.#mesh.geometry.dispose()
-    this.#mesh.material.dispose()
+    const materials = Array.isArray(this.#mesh.material) ? this.#mesh.material : [this.#mesh.material]
+    materials.forEach((v) => v.dispose())
     this.#mesh = null
     this.geometry.value = null
-    this.material.value = null
     this.#built = null
   }
 
@@ -135,34 +132,51 @@ export class TerrainModel implements Plugin {
     const exaggeration = this.exaggeration.value
     const quality = this.quality.value
     const smooth = this.smooth.value
+    const shape = this.shape.value
 
     if (!viewer || !dataset || !heights) return
-    const options = { dataset, heights, exaggeration, quality, smooth }
+    const options = {
+      dataset,
+      heights,
+      exaggeration,
+      quality,
+      smooth,
+      shape,
+    }
     const stale =
       !this.#mesh ||
       this.#built?.dataset !== options.dataset ||
       this.#built?.quality !== options.quality ||
       this.#built.exaggeration !== options.exaggeration ||
       this.#built.smooth !== options.smooth ||
-      this.#built.heights !== options.heights
+      this.#built.heights !== options.heights ||
+      this.#built.shape !== options.shape
 
     if (stale) {
-      const geometry = buildGeometry(options)
+      const surfaceGeometry = buildGeometry(options)
+      const geometry = shape === 'solid'
+        ? buildSolidGeometry(surfaceGeometry)
+        : surfaceGeometry
       if (this.#mesh) {
         this.#mesh.geometry.dispose()
         this.#mesh.geometry = geometry
       } else {
-        const material = new THREE.MeshStandardMaterial({
+        const surfaceMaterial = new THREE.MeshStandardMaterial({
           color: BASE_TERRAIN_COLOR,
           roughness: 0.9,
           metalness: 0,
           side: THREE.DoubleSide,
         })
-        this.#mesh = new THREE.Mesh(geometry, material)
+        const baseMaterial = new THREE.MeshStandardMaterial({
+          color: '#34444d',
+          roughness: 1,
+          metalness: 0,
+          side: THREE.DoubleSide,
+        })
+        this.#mesh = new THREE.Mesh(geometry, [surfaceMaterial, baseMaterial])
         viewer.scene.add(this.#mesh)
       }
       this.geometry.value = this.#mesh.geometry
-      this.material.value = this.#mesh.material
       this.#built = options
     }
 

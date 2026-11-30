@@ -3,9 +3,6 @@ import * as THREE from 'three'
 import type { AppModel } from './app-model'
 import { loadImagery, type ImagerySourceEntry } from '../data/imagery'
 import type { Plugin } from './plugin'
-import type { Viewer } from './viewer'
-
-export const BASE_TERRAIN_COLOR = '#6f8fa0'
 
 type ImageryStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -19,12 +16,10 @@ export class ImageryModel implements Plugin {
   readonly status = signal<ImageryStatus>('idle')
 
   #lastSelectedId = ''
-  #material: THREE.MeshStandardMaterial | null = null
   #texture: THREE.Texture | null = null
   #textureId = ''
   #token = 0
   #cache = new Map<string, THREE.Texture>()
-  #viewer: Viewer | null = null
 
   constructor(private readonly ctx: AppModel) { }
 
@@ -61,13 +56,7 @@ export class ImageryModel implements Plugin {
   dispose(): void {
     this.#invalidateTextureLoad()
     this.#textureId = ''
-    if (this.#material) {
-      this.#material.map = null
-      this.#material.color.set(BASE_TERRAIN_COLOR)
-      this.#material.needsUpdate = true
-    }
-    this.#material = null
-    this.#viewer = null
+    this.ctx.terrain.setTexture(null)
     this.#texture = null
     for (const texture of this.#cache.values()) texture.dispose()
     this.#cache.clear()
@@ -75,13 +64,10 @@ export class ImageryModel implements Plugin {
   }
 
   #update(): void {
-    const viewer = this.ctx.viewer.value
-    const material = this.ctx.terrain.material.value
+    const geometry = this.ctx.terrain.geometry.value
     const source = this.selected.value ?? null
 
-    if (!viewer || !material) return
-    this.#viewer = viewer
-    this.#material = material
+    if (!geometry) return
     this.#setTexture(this.#texture)
     this.#select(source)
   }
@@ -128,11 +114,7 @@ export class ImageryModel implements Plugin {
 
   #setTexture(texture: THREE.Texture | null): void {
     this.#texture = texture
-    if (!this.#material) return
-    this.#material.map = texture
-    this.#material.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
-    this.#material.needsUpdate = true
-    this.#viewer?.requestRender()
+    this.ctx.terrain.setTexture(texture)
   }
 
   #invalidateTextureLoad(): void {
