@@ -5,6 +5,7 @@
   --z-hud: 5;
   --z-tabs: 6;
   --z-overlay: 9;
+  --z-command-palette: 10;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

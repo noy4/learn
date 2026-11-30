@@ -1,5 +1,7 @@
 import { effect, signal } from '@preact/signals-react'
 import { createAttributions } from './attributions'
+import { CommandHost } from './command-host'
+import { CommandPaletteModel } from './command-palette-model'
 import { ControlPanelHost } from './control-panel-host'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from '../plugins/extreme-marker/extreme-marker-plugin'
@@ -19,6 +21,8 @@ const INITIAL_VIEW = {
 export class AppModel {
   readonly dataset = new DatasetModel()
   readonly viewer = signal<Viewer | null>(null)
+  readonly commands = new CommandHost()
+  readonly commandPalette = new CommandPaletteModel(this.commands)
   readonly controlPanel = new ControlPanelHost()
   readonly terrain = new TerrainModel(this)
   readonly imagery = new ImageryModel(this)
@@ -44,6 +48,9 @@ export class AppModel {
   subscribe(): () => void {
     const disposers = [
       this.#syncViewer(),
+      this.commands.subscribe(),
+      this.commandPalette.subscribe(),
+      this.sidebar.subscribe(this.commands),
       this.controlPanel.subscribe(),
       this.terrain.subscribe(),
       this.imagery.subscribe(),

@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { Sidebar, SidebarInset, SidebarProvider, SidebarTrigger } from './components/ui/sidebar'
 import { useModel } from '../../lib/use-model'
 import { Attribution } from './components/Attribution'
+import { CommandPalette } from './components/CommandPalette'
 import { Hud } from './components/Hud'
 import { LoadingOverlay } from './components/LoadingOverlay'
 import { ControlPanel } from './components/ControlPanel'
@@ -38,6 +39,7 @@ export default function App() {
           </div>
         </BottomPanels>
         <LoadingOverlay model={model} />
+        <CommandPalette model={model} />
       </SidebarInset>
 
       <Sidebar>
