@@ -1,0 +1,120 @@
+import { effect, signal } from '@preact/signals-react'
+import * as THREE from 'three'
+import { metersPerUnit } from '#lib/terrain'
+import type { AppModel } from './app-model'
+import type { Plugin } from './plugin'
+
+const PLAYBACK_SPEED = 500
+
+export class SeaDrainPlugin implements Plugin {
+  readonly seaLevel = signal(0)
+  readonly minSeaLevel = signal(0)
+  readonly playing = signal(false)
+
+  #frame = 0
+  #lastTime = 0
+  #mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
+
+  constructor(private readonly ctx: AppModel) { }
+
+  subscribe(): () => void {
+    return effect(() => {
+      this.setMinSeaLevel(this.ctx.terrain.selected.value?.min ?? 0)
+      this.#updateSurface()
+    })
+  }
+
+  setMinSeaLevel(value: number): void {
+    this.minSeaLevel.value = Math.min(0, value)
+    this.setSeaLevel(this.seaLevel.value)
+  }
+
+  togglePlayback(): void {
+    if (this.playing.value) {
+      this.pause()
+      return
+    }
+    if (this.seaLevel.value <= this.minSeaLevel.value) return
+
+    this.playing.value = true
+    this.#lastTime = performance.now()
+    this.#frame = requestAnimationFrame(this.#tick)
+  }
+
+  reset(): void {
+    this.pause()
+    this.seaLevel.value = 0
+  }
+
+  pause(): void {
+    if (this.#frame) cancelAnimationFrame(this.#frame)
+    this.#frame = 0
+    this.playing.value = false
+  }
+
+  setSeaLevel(value: number): void {
+    const seaLevel = Math.max(this.minSeaLevel.value, Math.min(0, Math.round(value)))
+    if (seaLevel !== this.seaLevel.value) this.seaLevel.value = seaLevel
+    if (seaLevel <= this.minSeaLevel.value) this.pause()
+  }
+
+  dispose(): void {
+    this.pause()
+    if (!this.#mesh) return
+    this.#mesh.removeFromParent()
+    this.#mesh.geometry.dispose()
+    this.#mesh.material.dispose()
+    this.#mesh = null
+  }
+
+  #updateSurface(): void {
+    const viewer = this.ctx.viewer.value
+    const terrain = this.ctx.terrainPlugin.geometry.value
+    const dataset = this.ctx.dataset.dataset.value
+    const seaLevel = this.seaLevel.value
+    const exaggeration = this.ctx.terrain.exaggeration.value
+
+    if (!viewer || !terrain || !dataset) return
+    if (!this.#mesh) {
+      if (!terrain.boundingBox) terrain.computeBoundingBox()
+      const bounds = terrain.boundingBox
+      if (!bounds) return
+      const size = bounds.getSize(new THREE.Vector3())
+      const material = new THREE.MeshStandardMaterial({
+        color: 0x1687c9,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+        roughness: 0.25,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      })
+      this.#mesh = new THREE.Mesh(new THREE.PlaneGeometry(size.x, size.z), material)
+      this.#mesh.rotation.x = -Math.PI / 2
+      viewer.scene.add(this.#mesh)
+    }
+
+    const units = metersPerUnit({
+      ...dataset.bounds,
+      width: dataset.elevation.width,
+      height: dataset.elevation.height,
+    })
+    this.#mesh.position.y = (seaLevel / units) * exaggeration
+    viewer.requestRender()
+  }
+
+  #tick = (time: number): void => {
+    if (!this.playing.value) return
+    const elapsed = Math.min(time - this.#lastTime, 100)
+    this.#lastTime = time
+    this.seaLevel.value = Math.max(
+      this.minSeaLevel.value,
+      this.seaLevel.value - (PLAYBACK_SPEED * elapsed) / 1000,
+    )
+    if (this.seaLevel.value <= this.minSeaLevel.value) {
+      this.pause()
+      return
+    }
+    this.#frame = requestAnimationFrame(this.#tick)
+  }
+}

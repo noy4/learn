@@ -4,11 +4,10 @@ import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
 import { ImageryTexturePlugin } from './imagery-texture-plugin'
-import { SeaDrainModel } from './sea-drain-model'
+import { SeaDrainPlugin } from './sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
 import { TerrainPlugin } from './terrain-plugin'
 import { Viewer } from './viewer'
-import { WaterSurfacePlugin } from './water-surface-plugin'
 
 const INITIAL_VIEW = {
   position: [1.4, 2.2, 3.2],
@@ -24,16 +23,15 @@ export class AppModel {
   readonly dataset = new DatasetModel()
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
-  readonly seaDrain = new SeaDrainModel()
   readonly viewer = signal<Viewer | null>(null)
   readonly terrainPlugin = new TerrainPlugin(this)
   readonly imageryTexture = new ImageryTexturePlugin(this)
-  readonly waterSurface = new WaterSurfacePlugin(this)
+  readonly seaDrain = new SeaDrainPlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
   readonly plugins = [
     this.terrainPlugin,
     this.imageryTexture,
-    this.waterSurface,
+    this.seaDrain,
     this.extremeMarkers,
   ]
 
@@ -57,7 +55,6 @@ export class AppModel {
     return () => {
       disposers.forEach((fn) => fn())
       this.dataset.cancel()
-      this.seaDrain.pause()
       this.#detach()
     }
   }
@@ -72,8 +69,6 @@ export class AppModel {
   #syncView(): () => void {
     return effect(() => {
       const canvas = this.canvas.value
-      const minElevation = this.terrain.selected.value?.min ?? 0
-      this.seaDrain.setMinSeaLevel(minElevation)
 
       if (this.#canvasEl !== canvas) {
         this.#detachViewer()
