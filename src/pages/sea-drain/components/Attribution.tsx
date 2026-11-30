@@ -1,4 +1,4 @@
-import type { AppModel } from '../lib/app-model'
+import type { AppModel } from '../lib/core/app-model'
 
 export function Attribution({ model }: { model: AppModel }) {
   const attributions = model.attributions.value

@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals-react'
-import { loadDataset, type Dataset } from './data/dataset'
+import { loadDataset, type Dataset } from '../data/dataset'
 
 export class DatasetModel {
   readonly dataset = signal<Dataset | null>(null)

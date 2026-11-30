@@ -4,7 +4,7 @@ import IconImage from '~icons/lucide/image'
 import IconMapPin from '~icons/lucide/map-pin'
 import IconPause from '~icons/mdi/pause'
 import IconPlay from '~icons/mdi/play'
-import type { AppModel } from '../lib/app-model'
+import type { AppModel } from '../lib/core/app-model'
 import { RangeSlider } from './Controls'
 
 export function ControlPanel({ model }: { model: AppModel }) {

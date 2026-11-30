@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals-react'
 import * as THREE from 'three'
 import type { AppModel } from './app-model'
-import type { Dataset } from './data/dataset'
+import type { Dataset } from '../data/dataset'
 import { buildGeometry, type Quality } from './terrain-geometry'
 import { BASE_TERRAIN_COLOR } from './imagery-texture-plugin'
 import type { Plugin } from './plugin'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AppModel } from '../lib/app-model'
+import type { AppModel } from '../lib/core/app-model'
 
 export function Hud({ model }: { model: AppModel }) {
   const dataset = model.dataset.dataset.value

@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from 'cn'
 import IconImage from '~icons/lucide/image'
 import IconMountain from '~icons/lucide/mountain'
-import type { AppModel } from '../lib/app-model'
+import type { AppModel } from '../lib/core/app-model'
 import { SectionTitle } from './Controls'
 
 export function SourcePanel({ model }: { model: AppModel }) {

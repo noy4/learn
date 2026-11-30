@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals-react'
 import * as THREE from 'three'
 import type { AppModel } from './app-model'
-import { loadImagery, type ImagerySourceEntry } from './data/imagery'
+import { loadImagery, type ImagerySourceEntry } from '../data/imagery'
 import type { Plugin } from './plugin'
 import type { Viewer } from './viewer'
 

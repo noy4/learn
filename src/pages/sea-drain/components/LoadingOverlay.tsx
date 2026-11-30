@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AppModel } from '../lib/app-model'
+import type { AppModel } from '../lib/core/app-model'
 
 export function LoadingOverlay({ model }: { model: AppModel }) {
   const datasetStatus = model.dataset.status.value

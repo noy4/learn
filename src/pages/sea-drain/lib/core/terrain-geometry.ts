@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { metersPerUnit, sampleUV } from '#lib/terrain'
-import type { Dataset } from './data/dataset'
+import type { Dataset } from '../data/dataset'
 
 export type Quality = 128 | 256 | 512
 

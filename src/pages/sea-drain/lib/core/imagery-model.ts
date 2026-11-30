@@ -1,5 +1,5 @@
 import { computed, signal } from '@preact/signals-react'
-import type { ImagerySourceEntry } from './data/imagery'
+import type { ImagerySourceEntry } from '../data/imagery'
 
 type ImageryStatus = 'idle' | 'loading' | 'ready' | 'error'
 
