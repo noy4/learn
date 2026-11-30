@@ -14,11 +14,20 @@ export class SidebarModel {
   }
 
   subscribe(commands: CommandsHost): () => void {
-    return commands.register({
-      id: 'sea-drain:toggle-sidebar',
-      title: 'サイドバーを切り替え',
-      keybindings: [{ key: 'Mod+B' }],
-      action: this.toggle,
-    })
+    return commands.register([
+      {
+        id: 'sea-drain:toggle-sidebar',
+        title: 'サイドバーを切り替え',
+        keybindings: [{ key: 'Mod+B' }],
+        action: this.toggle,
+      },
+      {
+        id: 'sea-drain:toggle-sidebar-enabled',
+        title: 'サイドバーUIを切り替え',
+        action: () => {
+          this.enabled.value = !this.enabled.value
+        },
+      },
+    ])
   }
 }

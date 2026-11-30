@@ -71,6 +71,7 @@ export class CommandPaletteModel {
   }
 
   handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.nativeEvent.isComposing) return
     if (!this.query.value && event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault()
       this.close()
