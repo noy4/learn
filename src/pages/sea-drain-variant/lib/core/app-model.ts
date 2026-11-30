@@ -9,6 +9,7 @@ import { ImageryModel } from './imagery-model'
 import type { Plugin } from './plugin'
 import { SeaDrainPlugin } from '../plugins/sea-drain/sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
+import { SidebarHost } from './sidebar-host'
 import { SidebarModel } from './sidebar'
 import { Viewer } from './viewer'
 
@@ -24,6 +25,7 @@ export class AppModel {
   readonly commands = new CommandHost()
   readonly commandPalette = new CommandPaletteModel(this.commands)
   readonly controlPanel = new ControlPanelHost()
+  readonly sidebarPanel = new SidebarHost()
   readonly terrain = new TerrainModel(this)
   readonly imagery = new ImageryModel(this)
   readonly plugins: Plugin[]
@@ -52,6 +54,7 @@ export class AppModel {
       this.commandPalette.subscribe(),
       this.sidebar.subscribe(this.commands),
       this.controlPanel.subscribe(),
+      this.sidebarPanel.subscribe(),
       this.terrain.subscribe(),
       this.imagery.subscribe(),
       ...this.plugins.map((p) => p.subscribe()),

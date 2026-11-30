@@ -4,12 +4,16 @@ import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
 import { SeaDrainControls } from './SeaDrainControls'
+import { WaterStyleControl } from './WaterStyleControl'
 import type { AppModel } from '../../core/app-model'
 import type { Plugin } from '../../core/plugin'
 
 const PLAYBACK_SPEED = 500
 
+export type WaterStyle = 'surface' | 'depth'
+
 export class SeaDrainPlugin implements Plugin {
+  readonly waterStyle = signal<WaterStyle>('surface')
   readonly seaLevel = signal(0)
   readonly minSeaLevel = signal(0)
   readonly playing = signal(false)
@@ -37,6 +41,14 @@ export class SeaDrainPlugin implements Plugin {
           return () => root.unmount()
         },
       }),
+      this.ctx.sidebarPanel.register({
+        id: 'sea-drain-water-style',
+        mount: (target) => {
+          const root = createRoot(target)
+          root.render(createElement(WaterStyleControl, { plugin: this }))
+          return () => root.unmount()
+        },
+      }),
     ]
     return () => disposers.forEach((fn) => fn())
   }
@@ -58,6 +70,10 @@ export class SeaDrainPlugin implements Plugin {
     this.playing.value = true
     this.#lastTime = performance.now()
     this.#frame = requestAnimationFrame(this.#tick)
+  }
+
+  setWaterStyle(style: WaterStyle): void {
+    this.waterStyle.value = style
   }
 
   reset(): void {

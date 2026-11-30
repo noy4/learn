@@ -46,7 +46,7 @@ export default function App() {
 
       <Sidebar>
         <SidebarTrigger side="right" className="top-1 right-1" />
-        <div className="p-4 pt-10">
+        <div className="p-4 pt-10" ref={model.sidebarPanel.setSlot}>
           <SourcePanel model={model} />
         </div>
       </Sidebar>
