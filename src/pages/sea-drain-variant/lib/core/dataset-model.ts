@@ -7,7 +7,7 @@ export class DatasetModel {
   readonly error = signal<string | null>(null)
   #token = 0
 
-  cancel(): void {
+  dispose(): void {
     this.#token++
     if (this.status.value === 'loading') this.status.value = 'idle'
   }

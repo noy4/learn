@@ -40,7 +40,7 @@ export class TerrainModel implements Plugin {
   #built: TerrainOptions | null = null
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
 
-  constructor(private readonly ctx: AppModel) {}
+  constructor(private readonly ctx: AppModel) { }
 
   setExaggeration(value: number): void {
     this.exaggeration.value = Math.max(1, Math.min(100, Math.round(value)))

@@ -60,7 +60,7 @@ export class AppModel {
 
     return () => {
       disposers.forEach((fn) => fn())
-      this.dataset.cancel()
+      this.dataset.dispose()
       this.#detach()
     }
   }
