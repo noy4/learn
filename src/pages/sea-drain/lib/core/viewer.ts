@@ -36,10 +36,12 @@ export class Viewer {
   #view: typeof DEFAULT_VIEW
   #frame = 0
   #needsRender = false
+  #resizeObserver: ResizeObserver
 
   constructor(canvas: HTMLCanvasElement, options: ViewerOptions = {}) {
     this.#canvas = canvas
     this.#view = { ...DEFAULT_VIEW, ...options.view }
+    this.#resizeObserver = new ResizeObserver(this.#resize)
 
     // renderer
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -71,6 +73,7 @@ export class Viewer {
 
     // lifecycle
     window.addEventListener('resize', this.#onResize)
+    this.#resizeObserver.observe(canvas)
     this.#resize()
     this.requestRender()
   }
@@ -90,6 +93,7 @@ export class Viewer {
 
   dispose(): void {
     window.removeEventListener('resize', this.#onResize)
+    this.#resizeObserver.disconnect()
     if (this.#frame) cancelAnimationFrame(this.#frame)
     this.#frame = 0
     this.#needsRender = false
