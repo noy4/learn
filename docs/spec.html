@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="created_at" content="2026-11-28T02:00:00+09:00">
-<meta name="updated_at" content="2026-11-30T10:27:00+09:00">
+<meta name="updated_at" content="2026-12-01T19:35:00+09:00">
 <title>Relief Viewer | Spec</title>
 <link rel="icon" href="https://api.iconify.design/mdi/image-filter-hdr.svg?color=%234465DB">
 <script src="https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js"></script>
@@ -51,6 +51,7 @@
     <div class="card"><h4>日本周辺の広域地形</h4><p>127–147°E / 26–46°N の 4096×4096 int16 グリッド。row 0 は北。</p></div>
     <div class="card"><h4>データソース切替</h4><p>GSI、Terrarium、両者を合成した標高セットを同一メッシュ上で選択。</p></div>
     <div class="card"><h4>地表画像切替</h4><p>なし、Esri World Imagery、国土地理院の空中写真・色別標高図を選択。</p></div>
+    <div class="card"><h4>地形形状切替</h4><p>Surfaceの薄い地形面と、側面・底面を持つSolid切り出しモデルを選択。</p></div>
     <div class="card"><h4>需要時描画</h4><p>React UIは signals を購読し、Three.js の描画・再構築はモデルへ閉じ込める。</p></div>
   </div>
 </section>
@@ -107,13 +108,13 @@ npm run build:previews -- --force</pre>
   <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
   <div class="grid">
     <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain/lib/core/app-model.ts</div></div>
-    <div class="card"><h4>TerrainModel</h4><p>標高データ、品質、平滑化、高さ誇張に加え、地形メッシュとmaterialを管理。</p><div class="meta">sea-drain/lib/core/terrain-model.ts</div></div>
-    <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、テクスチャ読込・キャッシュ、地形materialへの適用を管理。</p><div class="meta">sea-drain/lib/core/imagery-model.ts</div></div>
+     <div class="card"><h4>TerrainModel</h4><p>標高、品質、平滑化、高さ誇張、Surface / Solid形状、画像texture適用を管理。</p><div class="meta">sea-drain-variant/lib/core/terrain-model.ts</div></div>
+     <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、texture読込・キャッシュを管理し、TerrainModelへ反映を依頼する。</p><div class="meta">sea-drain-variant/lib/core/imagery-model.ts</div></div>
       <div class="card"><h4>ControlPanelHost</h4><p>Pluginから登録されたUI contributionをsection別にmount・disposeする。</p><div class="meta">sea-drain/lib/core/control-panel-host.ts</div></div>
       <div class="card"><h4>CommandHost / Palette</h4><p>Commandの登録・実行・ショートカット・検索UIを分離。Pluginや画面モデルから機能を追加できる。</p><div class="meta">sea-drain/lib/core/command-host.ts · CommandPalette.tsx</div></div>
       <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、ResizeObserver、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
 
-    <div class="card"><h4>Plugin UI</h4><p>SeaDrainとExtremeMarkerの状態・描画・React UIを各pluginディレクトリへ集約。</p><div class="meta">sea-drain/lib/plugins</div></div>
+     <div class="card"><h4>Plugin UI</h4><p>SeaDrainとExtremeMarkerの状態・描画・React UIを各pluginディレクトリへ集約。水表示styleはSeaDrain側、地形形状はTerrainModel側で管理する。</p><div class="meta">sea-drain-variant/lib/plugins</div></div>
   </div>
   <h3><iconify-icon icon="mdi:file-tree-outline" noobserver></iconify-icon>主要ファイル</h3>
   <pre>learn/
@@ -153,6 +154,8 @@ npm run build:previews -- --force</pre>
     <tbody>
       <tr><td>地形</td><td>Terrarium / GSI / 合成</td></tr>
       <tr><td>画像</td><td>なし / Esri / 国土地理院 空中写真 / 色別標高図</td></tr>
+      <tr><td>形状</td><td>Surface（地表面のみ） / Solid（側面・底面付き）</td></tr>
+      <tr><td>排水</td><td>水位スライダー、再生、リセット。表示style切替を今後plugin UIとして追加。</td></tr>
       <tr><td>高さ誇張</td><td>地形の垂直倍率</td></tr>
       <tr><td>品質</td><td>メッシュ解像度を切替</td></tr>
       <tr><td>平滑化</td><td>孤立値・針状ノイズの低減</td></tr>
@@ -170,6 +173,8 @@ npm run build:previews -- --force</pre>
       <tr><td>高さ基準</td><td>複数データを合成</td><td>基準差の可視化と補正検証</td></tr>
       <tr><td>縦横比</td><td>経度幅を緯度補正したメッシュ</td><td>画像UVとの一致確認</td></tr>
       <tr><td>低解像度</td><td>グリッド縮小で傾きが変化</td><td>面積平均・メディアンの比較</td></tr>
+      <tr><td>Solid</td><td>外周側面・底面を追加可能</td><td>穴、法線、写真texture境界、性能をブラウザ検証</td></tr>
+      <tr><td>水表示</td><td>現在は透過水面。Depth styleは設計中</td><td>SeaDrain plugin contributionとしてSurface / Depthを追加</td></tr>
       <tr><td>プレビュー</td><td>ページごとの静的WebP</td><td>変更検知による自動再生成</td></tr>
       <tr><td>配布</td><td>public/data・previewsはローカル生成</td><td>CI生成またはデプロイ前フック</td></tr>
     </tbody>
@@ -179,7 +184,7 @@ npm run build:previews -- --force</pre>
 <footer>
   <p><strong>出典:</strong> 国土地理院 標高タイル / Esri World Imagery / Terrarium</p>
   <p>Esri利用時は <code>Esri, Maxar, Earthstar Geographics</code> を表示する。</p>
-  <p class="meta">Relief Viewer SPEC · Learn · updated 2026-11-30</p>
+  <p class="meta">Relief Viewer SPEC · Learn · updated 2026-12-01</p>
 </footer>
 </div></body>
 </html>
