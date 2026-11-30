@@ -1,6 +1,9 @@
 import { effect, signal } from '@preact/signals-react'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
+import { SeaDrainControls } from '../../components/SeaDrainControls'
 import type { AppModel } from './app-model'
 import type { Plugin } from './plugin'
 
@@ -25,6 +28,15 @@ export class SeaDrainPlugin implements Plugin {
         this.#setMinSeaLevel(terrain.selected.value?.min)
       }),
       effect(() => this.#updateSurface()),
+      this.ctx.controlPanel.register({
+        id: 'sea-drain',
+        section: 'primary',
+        mount: (target) => {
+          const root = createRoot(target)
+          root.render(createElement(SeaDrainControls, { plugin: this }))
+          return () => root.unmount()
+        },
+      }),
     ]
     return () => disposers.forEach((fn) => fn())
   }

@@ -1,10 +1,8 @@
-import type { ComponentProps, ReactNode } from 'react'
-import { cn } from 'cn'
+import type { ReactNode } from 'react'
 import IconImage from '~icons/lucide/image'
-import IconMapPin from '~icons/lucide/map-pin'
 import type { AppModel } from '../lib/core/app-model'
 import { RangeSlider } from './Controls'
-import { SeaDrainControls } from './SeaDrainControls'
+import { ToggleButton } from './ui/toggle-button'
 
 export function ControlPanel({ model }: { model: AppModel }) {
   const exaggeration = model.terrain.exaggeration.value
@@ -13,7 +11,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
 
   return (
     <PanelRoot>
-      <SeaDrainControls plugin={model.seaDrain} />
+      <div ref={model.controlPanel.slotRefs.primary} />
 
       <div className="mt-2.5 border-t pt-2.5">
         <Row>
@@ -39,13 +37,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
             写真表示
           </ToggleButton>
         )}
-        <ToggleButton
-          active={model.extremeMarkers.visible.value}
-          onClick={() => model.extremeMarkers.toggle()}
-        >
-          <IconMapPin className="size-3.5" />
-          マーカー表示
-        </ToggleButton>
+        <div ref={model.controlPanel.slotRefs.toggles} />
       </div>
     </PanelRoot>
   )
@@ -64,26 +56,5 @@ function PanelRoot({ children }: { children: ReactNode }) {
 function Row({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2.5 text-sm text-muted">{children}</div>
-  )
-}
-
-function ToggleButton({
-  active,
-  className,
-  ...props
-}: ComponentProps<'button'> & { active: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={cn(
-        'flex cursor-pointer items-center gap-1.5 rounded-sm border px-2 py-1 text-sm',
-        active
-          ? 'border-accent bg-accent text-on-accent'
-          : 'bg-transparent text-text hover:border-accent hover:text-accent',
-        className,
-      )}
-      {...props}
-    />
   )
 }

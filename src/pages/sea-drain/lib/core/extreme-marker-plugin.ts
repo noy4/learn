@@ -1,6 +1,9 @@
 import { effect, signal } from '@preact/signals-react'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
+import { ExtremeMarkerControl } from '../../components/ExtremeMarkerControl'
 import type { AppModel } from './app-model'
 import type { Plugin } from './plugin'
 
@@ -9,10 +12,22 @@ export class ExtremeMarkerPlugin implements Plugin {
 
   #group: THREE.Group | null = null
 
-  constructor(private readonly ctx: AppModel) {}
+  constructor(private readonly ctx: AppModel) { }
 
   subscribe(): () => void {
-    return effect(() => this.#update())
+    const disposers = [
+      effect(() => this.#update()),
+      this.ctx.controlPanel.register({
+        id: 'extreme-markers',
+        section: 'toggles',
+        mount: (target) => {
+          const root = createRoot(target)
+          root.render(createElement(ExtremeMarkerControl, { plugin: this }))
+          return () => root.unmount()
+        },
+      }),
+    ]
+    return () => disposers.forEach((fn) => fn())
   }
 
   toggle(): void {

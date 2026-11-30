@@ -1,8 +1,10 @@
 import { effect, signal } from '@preact/signals-react'
 import { createAttributions } from './attributions'
+import { ControlPanelHost } from './control-panel-host'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
+import type { Plugin } from './plugin'
 import { SeaDrainPlugin } from './sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
 import { Viewer } from './viewer'
@@ -12,24 +14,26 @@ const INITIAL_VIEW = {
   target: [0, 0, 0],
 } as const
 
-/**
- * ビルド済みの広域標高グリッドを読み込んで表示するビュー。
- * データセット（GSI / Terrarium / 合成）を切り替えられる。
- * テクスチャ（空中写真など）は dataset.json の `imagery` から選べる。
- */
+/** App model */
 export class AppModel {
   readonly dataset = new DatasetModel()
   readonly viewer = signal<Viewer | null>(null)
+  readonly controlPanel = new ControlPanelHost()
   readonly terrain = new TerrainModel(this)
   readonly imagery = new ImageryModel(this)
-  readonly seaDrain = new SeaDrainPlugin(this)
-  readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [this.seaDrain, this.extremeMarkers]
+  readonly plugins: Plugin[]
 
   readonly attributions = createAttributions(this.terrain, this.imagery)
 
   readonly canvas = signal<HTMLCanvasElement | null>(null)
   #canvasEl: HTMLCanvasElement | null = null
+
+  constructor() {
+    this.plugins = [
+      new SeaDrainPlugin(this),
+      new ExtremeMarkerPlugin(this),
+    ]
+  }
 
   setCanvas = (el: HTMLCanvasElement | null): void => {
     this.canvas.value = el
@@ -38,6 +42,7 @@ export class AppModel {
   subscribe(): () => void {
     const disposers = [
       this.#syncViewer(),
+      this.controlPanel.subscribe(),
       this.terrain.subscribe(),
       this.imagery.subscribe(),
       ...this.plugins.map((p) => p.subscribe()),
