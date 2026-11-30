@@ -2,6 +2,7 @@ import { persisted } from '#lib/persisted'
 import type { CommandsHost } from './command'
 
 export class SidebarModel {
+  readonly enabled = persisted('sea-drain:sidebar-enabled', false)
   readonly open = persisted('sea-drain:sidebar-open', false)
 
   setOpen = (open: boolean): void => {

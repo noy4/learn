@@ -12,15 +12,17 @@ import { AppModel } from './lib/core/app-model'
 
 export default function App() {
   const model = useModel(() => new AppModel())
+  const { sidebar } = model
+  const sidebarTriggerOpen = sidebar.enabled.value && !sidebar.open.value
 
   return (
     <SidebarProvider
-      open={model.sidebar.open.value}
-      onOpenChange={model.sidebar.setOpen}
+      open={sidebar.open.value}
+      onOpenChange={sidebar.setOpen}
       side="right"
     >
       <SidebarInset>
-        {!model.sidebar.open.value && (
+        {sidebarTriggerOpen && (
           <SidebarTrigger
             side="right"
             className="z-(--z-hud) max-md:hidden"
