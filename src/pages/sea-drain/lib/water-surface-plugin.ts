@@ -1,16 +1,26 @@
+import { effect } from '@preact/signals-react'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
-import type { PluginContext } from './plugin-context'
+import type { AppModel } from './app-model'
+import type { Plugin } from './plugin'
 
-type WaterSurfaceContext = Omit<PluginContext, 'heights'> & {
-  terrain: THREE.BufferGeometry
-  seaLevel: number
-}
-
-export class WaterSurfacePlugin {
+export class WaterSurfacePlugin implements Plugin {
   #mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
 
-  update({ viewer, terrain, dataset, seaLevel, exaggeration }: WaterSurfaceContext): void {
+  constructor(private readonly ctx: AppModel) {}
+
+  subscribe(): () => void {
+    return effect(() => this.#update())
+  }
+
+  #update(): void {
+    const viewer = this.ctx.viewerSession.viewer.value
+    const terrain = this.ctx.terrainPlugin.geometry.value
+    const dataset = this.ctx.dataset.dataset.value
+    const seaLevel = this.ctx.seaDrain.seaLevel.value
+    const exaggeration = this.ctx.terrain.exaggeration.value
+
+    if (!viewer || !terrain || !dataset) return
     if (!this.#mesh) {
       if (!terrain.boundingBox) terrain.computeBoundingBox()
       const bounds = terrain.boundingBox

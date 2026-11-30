@@ -24,12 +24,17 @@ export class AppModel {
   readonly terrain = new TerrainModel()
   readonly imagery = new ImageryModel()
   readonly seaDrain = new SeaDrainModel()
-  readonly waterSurface = new WaterSurfacePlugin()
   readonly viewerSession = new ViewerSession({ view: INITIAL_VIEW })
   readonly terrainPlugin = new TerrainPlugin(this)
   readonly imageryTexture = new ImageryTexturePlugin(this)
+  readonly waterSurface = new WaterSurfacePlugin(this)
   readonly extremeMarkers = new ExtremeMarkerPlugin(this)
-  readonly plugins = [this.terrainPlugin, this.imageryTexture, this.extremeMarkers]
+  readonly plugins = [
+    this.terrainPlugin,
+    this.imageryTexture,
+    this.waterSurface,
+    this.extremeMarkers,
+  ]
 
   readonly attributions = computed(() => [
     this.terrain.selected.value?.attribution,
@@ -68,31 +73,14 @@ export class AppModel {
   #syncView(): () => void {
     return effect(() => {
       const canvas = this.canvas.value
-      const exaggeration = this.terrain.exaggeration.value
-      const dataset = this.dataset.dataset.value
-      const heights = this.terrain.heights.value
       const minElevation = this.terrain.selected.value?.min ?? 0
       this.seaDrain.setMinSeaLevel(minElevation)
-      this.seaDrain.seaLevel.value
 
-      if (this.viewerSession.setCanvas(canvas))
-        this.#disposePlugins()
-      const viewer = this.viewerSession.viewer.value
-      const geometry = this.terrainPlugin.geometry.value
-      if (viewer && geometry && dataset) {
-        this.waterSurface.update({
-          viewer,
-          dataset,
-          exaggeration,
-          terrain: geometry,
-          seaLevel: this.seaDrain.seaLevel.value,
-        })
-      }
+      if (this.viewerSession.setCanvas(canvas)) this.#disposePlugins()
     })
   }
 
   #disposePlugins(): void {
-    this.waterSurface.dispose()
     this.plugins.forEach((plugin) => plugin.dispose())
   }
 
