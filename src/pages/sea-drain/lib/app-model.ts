@@ -1,4 +1,5 @@
-import { computed, effect, signal } from '@preact/signals-react'
+import { effect, signal } from '@preact/signals-react'
+import { createAttributions } from './attributions'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from './extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
@@ -36,10 +37,7 @@ export class AppModel {
     this.extremeMarkers,
   ]
 
-  readonly attributions = computed(() => [
-    this.terrain.selected.value?.attribution,
-    this.imagery.selected.value?.attribution
-  ].filter((v): v is string => Boolean(v)))
+  readonly attributions = createAttributions(this.terrain, this.imagery)
 
   readonly canvas = signal<HTMLCanvasElement | null>(null)
   #canvasEl: HTMLCanvasElement | null = null
