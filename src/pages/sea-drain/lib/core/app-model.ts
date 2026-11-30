@@ -48,7 +48,7 @@ export class AppModel {
     const disposers = [
       this.#syncView(),
       this.terrain.subscribe(),
-      ...this.plugins.map((plugin) => plugin.subscribe()),
+      ...this.plugins.map((p) => p.subscribe()),
     ]
     this.load()
 
@@ -81,7 +81,7 @@ export class AppModel {
   }
 
   #disposePlugins(): void {
-    this.plugins.forEach((plugin) => plugin.dispose())
+    this.plugins.forEach((p) => p.dispose())
   }
 
   #detachViewer(): void {
