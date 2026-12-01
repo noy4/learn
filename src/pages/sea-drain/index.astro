@@ -1,6 +1,13 @@
 ---
 import '../../styles/global.css'
+import { publicUrl } from '#lib/public-url'
 import App from './App'
+
+const title = 'Sea Drain'
+const description = '海水位を下げて、日本周辺の海底地形を探索する3Dビューアー。'
+const pageUrl = new URL(publicUrl('/sea-drain'), Astro.site)
+const imageUrl = new URL(publicUrl('/previews/sea-drain.webp'), Astro.site)
+const faviconUrl = publicUrl('/favicon.svg')
 ---
 
 <html lang="ja">
@@ -8,7 +15,15 @@ import App from './App'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
-    <title>Sea Drain</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={faviconUrl} />
+    <meta property="og:site_name" content="Learn" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl.href} />
+    <meta property="og:image" content={imageUrl.href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>{title}</title>
   </head>
   <body>
     <App client:only="react" />
