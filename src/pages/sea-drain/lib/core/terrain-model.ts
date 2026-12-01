@@ -6,8 +6,9 @@ import type { AppModel } from './app-model'
 import { buildGeometry, buildSolidGeometry, type Quality } from './terrain-geometry'
 import type { Plugin } from './plugin'
 
-const BASE_TERRAIN_COLOR = '#b8a37a'
-const BASE_TERRAIN_IMAGERY_COLOR = '#1d242d'
+const TERRAIN_SURFACE_COLOR = '#b8a37a'
+const TERRAIN_BASE_COLOR = '#1d242d'
+const TERRAIN_IMAGERY_TINT = '#ffffff'
 
 export type TerrainStatus = 'idle' | 'loading' | 'ready' | 'error'
 export type TerrainShape = 'surface' | 'solid'
@@ -161,7 +162,7 @@ export class TerrainModel implements Plugin {
     } else {
       // surface
       const surfaceMaterial = new THREE.MeshStandardMaterial({
-        color: BASE_TERRAIN_COLOR,
+        color: TERRAIN_SURFACE_COLOR,
         roughness: 0.9,
         metalness: 0,
         side: THREE.DoubleSide,
@@ -172,7 +173,7 @@ export class TerrainModel implements Plugin {
       }
       // base
       const baseMaterial = new THREE.MeshStandardMaterial({
-        color: BASE_TERRAIN_COLOR,
+        color: TERRAIN_BASE_COLOR,
         roughness: 1,
         metalness: 0,
         side: THREE.DoubleSide,
@@ -191,9 +192,9 @@ export class TerrainModel implements Plugin {
     const baseMaterial = this.#mesh?.material[1]
     if (!surfaceMaterial || !baseMaterial) return
     surfaceMaterial.map = texture
-    surfaceMaterial.color.set(texture ? '#ffffff' : BASE_TERRAIN_COLOR)
+    surfaceMaterial.color.set(texture ? TERRAIN_IMAGERY_TINT : TERRAIN_SURFACE_COLOR)
     surfaceMaterial.needsUpdate = true
-    baseMaterial.color.set(texture ? BASE_TERRAIN_IMAGERY_COLOR : BASE_TERRAIN_COLOR)
+    baseMaterial.color.set(TERRAIN_BASE_COLOR)
     baseMaterial.needsUpdate = true
     this.ctx.viewer.value?.requestRender()
   }
