@@ -44,5 +44,5 @@ function HudRoot({ children }: { children: ReactNode }) {
 }
 
 function HudTitle() {
-  return <div className="font-bold text-text-strong">日本の地形</div>
+  return <div className="font-bold text-text-strong">日本の水抜いてみた</div>
 }
