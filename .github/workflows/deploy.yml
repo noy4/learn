@@ -43,29 +43,12 @@ jobs:
           restore-keys: |
             dataset-${{ runner.os }}-
 
-      - name: Cache generated previews
-        id: previews-cache
-        uses: actions/cache@v4
-        with:
-          path: public/previews
-          key: previews-${{ runner.os }}-${{ hashFiles('src/pages/**', 'src/lib/**', 'scripts/generate-previews.ts') }}
-          restore-keys: |
-            previews-${{ runner.os }}-
-
       - name: Install dependencies
         run: npm ci
 
       - name: Build dataset
         if: steps.dataset-cache.outputs.cache-hit != 'true'
         run: npm run build:dataset
-
-      - name: Install Playwright Chromium
-        if: steps.previews-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Generate previews
-        if: steps.previews-cache.outputs.cache-hit != 'true'
-        run: npm run build:previews -- --force
 
       - name: Build site
         uses: withastro/action@v6

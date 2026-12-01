@@ -16,7 +16,6 @@ node_modules/
 
 # generated assets
 public/data/
-public/previews/
 
 # local build cache (terrain tiles)
 .cache/
