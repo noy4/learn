@@ -36,9 +36,9 @@ export default function App() {
         <Hud model={model} />
         <BottomPanels>
           <ControlPanel model={model} />
-          <div className="flex min-w-0 flex-col items-end gap-2">
+          <div className="flex min-w-0 flex-col items-end gap-2 max-md:items-stretch">
             <div
-              className="pointer-events-auto flex flex-col items-end gap-2"
+              className="pointer-events-auto flex flex-col items-end gap-2 max-md:w-full max-md:items-stretch"
               ref={model.overlay.slotRefs['bottom-right']}
             />
             <Attribution model={model} />
@@ -62,7 +62,7 @@ export default function App() {
 
 function BottomPanels({ children }: { children: ReactNode }) {
   return (
-    <div className={cn('pointer-events-none absolute inset-x-4 bottom-4 z-(--z-hud) flex max-h-[calc(100dvh-2rem)] items-end justify-between gap-2 overflow-y-auto max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[calc(100dvh-1rem)] max-md:flex-col')}>
+    <div className={cn('pointer-events-none absolute inset-x-4 bottom-4 z-(--z-hud) flex max-h-[calc(100dvh-2rem)] items-end justify-between gap-2 overflow-y-auto max-md:inset-x-2 max-md:bottom-2 max-md:max-h-[calc(100dvh-1rem)] max-md:flex-col max-md:items-stretch')}>
       {children}
     </div>
   )

@@ -26,7 +26,7 @@ export function SeaLevelGuide({ plugin }: { plugin: SeaDrainPlugin }) {
   ]
 
   return (
-    <section className="w-[min(24rem,calc(100vw-1rem))] overflow-hidden rounded-lg border bg-bg-2-glass backdrop-blur-bg">
+    <section className="w-full max-w-96 overflow-hidden rounded-lg border bg-bg-2-glass backdrop-blur-bg max-md:max-w-none">
       <button
         type="button"
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left"

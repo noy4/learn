@@ -9,7 +9,7 @@ export function Attribution({ model }: { model: AppModel }) {
     <div
       role="note"
       aria-label="データの出典"
-      className="pointer-events-auto max-w-120 rounded-sm border bg-bg-2-glass px-2 py-1 text-xs leading-snug text-muted backdrop-blur-bg"
+      className="pointer-events-auto max-w-120 rounded-sm border bg-bg-2-glass px-2 py-1 text-xs leading-snug text-muted backdrop-blur-bg max-md:max-w-full"
     >
       出典: {attributions.join(' / ')}
     </div>
