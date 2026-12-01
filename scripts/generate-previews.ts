@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 
 const port = 4322
-const baseUrl = `http://127.0.0.1:${port}`
+const baseUrl = `http://127.0.0.1:${port}/learn`
 const outputDir = new URL('../public/previews/', import.meta.url)
 const pagesDir = new URL('../src/pages/', import.meta.url)
 const entries = await readdir(pagesDir, { withFileTypes: true })
