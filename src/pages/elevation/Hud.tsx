@@ -28,5 +28,5 @@ function HudRoot({ children }: { children: ReactNode }) {
 }
 
 function HudTitle() {
-  return <div className="font-bold text-text-strong">Relief (no sea)</div>
+  return <div className="font-bold text-text-strong">Elevation</div>
 }

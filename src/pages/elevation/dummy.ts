@@ -1,6 +1,6 @@
 /**
  * ダミー標高モデル。実データを接続するまでの代役で、fbm/ridged ノイズと
- * 山頂の減衰合成で島を作る。`/relief-plain` 専用。
+ * 山頂の減衰合成で島を作る。`/elevation` 専用。
  */
 
 import type { TerrainMeta } from '../../lib/terrain'
