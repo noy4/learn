@@ -1,3 +1,5 @@
+import IconFirst from '~icons/lucide/skip-back'
+import IconLast from '~icons/lucide/skip-forward'
 import IconPause from '~icons/mdi/pause'
 import IconPlay from '~icons/mdi/play'
 import { RangeSlider } from '../../../components/Controls'
@@ -22,7 +24,16 @@ export function SeaDrainControls({ plugin }: { plugin: SeaDrainPlugin }) {
         aria-label="海面水位"
         className="mt-1 w-full accent-accent"
       />
-      <div className="mt-1 grid grid-cols-[1fr_auto] gap-1.5">
+      <div className="mt-1 grid grid-cols-[auto_1fr_auto] gap-1.5">
+        <button
+          type="button"
+          onClick={() => plugin.animateToSeaLevel(0)}
+          aria-label="現在の海面へ戻す"
+          title="現在の海面へ戻す"
+          className="flex cursor-pointer items-center justify-center rounded-sm px-2 py-1.5 text-muted hover:bg-bg-3 hover:text-text-strong"
+        >
+          <IconFirst className="size-4" />
+        </button>
         <button
           type="button"
           onClick={() => plugin.togglePlayback()}
@@ -33,10 +44,12 @@ export function SeaDrainControls({ plugin }: { plugin: SeaDrainPlugin }) {
         </button>
         <button
           type="button"
-          onClick={() => plugin.reset()}
-          className="cursor-pointer rounded-sm border px-2 py-1.5 text-sm text-muted hover:border-accent hover:text-accent"
+          onClick={() => plugin.animateToSeaLevel(minSeaLevel)}
+          aria-label="最深部へ移動"
+          title="最深部へ移動"
+          className="flex cursor-pointer items-center justify-center rounded-sm px-2 py-1.5 text-muted hover:bg-bg-3 hover:text-text-strong"
         >
-          リセット
+          <IconLast className="size-4" />
         </button>
       </div>
     </div>

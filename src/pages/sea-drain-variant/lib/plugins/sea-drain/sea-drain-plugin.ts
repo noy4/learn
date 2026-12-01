@@ -81,7 +81,9 @@ export class SeaDrainPlugin implements Plugin {
       this.pause()
       return
     }
-    if (this.seaLevel.value <= this.minSeaLevel.value) return
+    if (this.seaLevel.value <= this.minSeaLevel.value) {
+      this.seaLevel.value = 0
+    }
 
     this.#animationTarget = null
     this.playing.value = true
