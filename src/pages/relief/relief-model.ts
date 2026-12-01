@@ -1,4 +1,5 @@
 import { effect, signal } from '@preact/signals-react'
+import { publicUrl } from '#lib/public-url'
 import * as THREE from 'three'
 import { metersPerUnit, sampleUV } from '../../lib/terrain'
 import {
@@ -89,7 +90,7 @@ export class ReliefModel {
         this.source.value = meta.default ?? meta.variants[0].id
       }
 
-      const data = await loadTerrainVariant(meta, this.source.peek(), '/data/', (ratio) => {
+      const data = await loadTerrainVariant(meta, this.source.peek(), publicUrl('/data/'), (ratio) => {
         if (token === this.#token) this.progress.value = ratio
       })
       if (token !== this.#token) return

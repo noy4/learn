@@ -7,6 +7,8 @@ import Icons from 'unplugin-icons/vite';
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://noy4.github.io',
+  base: '/learn',
   integrations: [react()],
   vite: {
     plugins: [

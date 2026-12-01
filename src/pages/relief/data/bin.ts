@@ -1,3 +1,4 @@
+import { publicUrl } from '#lib/public-url'
 import type { TerrainMeta } from '../../../lib/terrain'
 
 /** 切り替え可能なデータセット 1 種。 */
@@ -60,7 +61,7 @@ async function fetchBinary(
 }
 
 /** `terrain.json` を読み、形式を検証して返す。 */
-export async function loadTerrainMeta(metaUrl = '/data/terrain.json'): Promise<TerrainFileMeta> {
+export async function loadTerrainMeta(metaUrl = publicUrl('/data/terrain.json')): Promise<TerrainFileMeta> {
   const res = await fetch(metaUrl)
   if (!res.ok) throw new Error(`terrain.json: HTTP ${res.status}`)
   const raw = (await res.json()) as Omit<TerrainFileMeta, 'width' | 'height'> & {
@@ -82,7 +83,7 @@ export async function loadTerrainMeta(metaUrl = '/data/terrain.json'): Promise<T
 export async function loadTerrainVariant(
   meta: TerrainFileMeta,
   id: string,
-  srcBase = '/data/',
+  srcBase = publicUrl('/data/'),
   onProgress?: (ratio: number) => void,
 ): Promise<TerrainData> {
   const variant = meta.variants.find((v) => v.id === id)

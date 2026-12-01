@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css'
+import { publicUrl } from '#lib/public-url'
 import IconBox from '~icons/lucide/box'
 import IconArrowRight from '~icons/lucide/arrow-right'
 import IconMountain from '~icons/lucide/mountain'
@@ -7,32 +8,32 @@ import IconMountain from '~icons/lucide/mountain'
 // 新しいページのカードは必ず配列の先頭に追加する（降順＝新着順で表示される）
 const pages = [
   {
-    href: '/sea-drain',
+    href: publicUrl('/sea-drain'),
     label: 'Sea Drain',
     desc: '海水位を下げて海底地形を探索するページ',
     icon: IconMountain,
-    preview: '/previews/sea-drain.webp',
+    preview: publicUrl('/previews/sea-drain.webp'),
   },
   {
-    href: '/relief',
+    href: publicUrl('/relief'),
     label: 'Relief',
     desc: 'ビルド済み標高データで日本列島を3D表示',
     icon: IconMountain,
-    preview: '/previews/relief.webp',
+    preview: publicUrl('/previews/relief.webp'),
   },
   {
-    href: '/elevation',
+    href: publicUrl('/elevation'),
     label: 'Elevation',
     desc: '標高データを3D表示',
     icon: IconMountain,
-    preview: '/previews/elevation.webp',
+    preview: publicUrl('/previews/elevation.webp'),
   },
   {
-    href: '/plane',
+    href: publicUrl('/plane'),
     label: '3D Plane',
     desc: 'three.js の平面を回転・色・wireframe で操作',
     icon: IconBox,
-    preview: '/previews/plane.webp',
+    preview: publicUrl('/previews/plane.webp'),
   },
 ]
 ---
@@ -40,8 +41,8 @@ const pages = [
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href={publicUrl('/favicon.svg')} />
+    <link rel="icon" href={publicUrl('/favicon.ico')} />
     <meta name="viewport" content="width=device-width" />
     <title>Learn</title>
   </head>

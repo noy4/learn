@@ -102,7 +102,7 @@ export class TerrainModel implements Plugin {
     this.progress.value = 0
 
     try {
-      const data = await loadElevationSource(elevation, source, '/data/', (ratio) => {
+      const data = await loadElevationSource(elevation, source, undefined, (ratio) => {
         if (token === this.#token) this.progress.value = ratio
       })
       if (token !== this.#token) return

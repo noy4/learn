@@ -1,3 +1,4 @@
+import { publicUrl } from '#lib/public-url'
 import * as THREE from 'three'
 
 /** 地形に貼れるテクスチャ 1 種。 */
@@ -18,7 +19,7 @@ let loader: THREE.TextureLoader | null = null
  */
 export function loadImagery(
   source: ImagerySourceEntry,
-  srcBase = '/data/',
+  srcBase = publicUrl('/data/'),
 ): Promise<THREE.Texture> {
   loader ??= new THREE.TextureLoader()
 

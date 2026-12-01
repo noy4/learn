@@ -1,3 +1,4 @@
+import { publicUrl } from '#lib/public-url'
 import type { Dataset } from './dataset'
 
 export type Elevation = Dataset['elevation']
@@ -54,7 +55,7 @@ async function fetchBinary(
 export async function loadElevationSource(
   elevation: Elevation,
   source: ElevationSourceEntry,
-  srcBase = '/data/',
+  srcBase = publicUrl('/data/'),
   onProgress?: (ratio: number) => void,
 ): Promise<ElevationData> {
   const url = new URL(source.src, new URL(srcBase, window.location.href)).href

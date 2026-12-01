@@ -1,3 +1,4 @@
+import { publicUrl } from '#lib/public-url'
 import type { ElevationSourceEntry } from './elevation'
 import type { ImagerySourceEntry } from './imagery'
 
@@ -13,7 +14,7 @@ export type Dataset = {
   imagery?: ImagerySourceEntry[]
 }
 
-export async function loadDataset(url = '/data/dataset.json'): Promise<Dataset> {
+export async function loadDataset(url = publicUrl('/data/dataset.json')): Promise<Dataset> {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
   const data = (await res.json()) as {

@@ -1,0 +1,85 @@
+# https://docs.astro.build/en/guides/deploy/github/
+name: Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+          cache: npm
+
+      - name: Cache terrain tiles
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: terrain-${{ runner.os }}-${{ hashFiles('scripts/dataset-config.ts', 'scripts/plugins/**', 'scripts/lib/**') }}
+          restore-keys: |
+            terrain-${{ runner.os }}-
+
+      - name: Cache generated dataset
+        id: dataset-cache
+        uses: actions/cache@v4
+        with:
+          path: public/data
+          key: dataset-${{ runner.os }}-${{ hashFiles('scripts/dataset-config.ts', 'scripts/plugins/**', 'scripts/lib/**', 'scripts/build-dataset.ts') }}
+          restore-keys: |
+            dataset-${{ runner.os }}-
+
+      - name: Cache generated previews
+        id: previews-cache
+        uses: actions/cache@v4
+        with:
+          path: public/previews
+          key: previews-${{ runner.os }}-${{ hashFiles('src/pages/**', 'src/lib/**', 'scripts/generate-previews.ts') }}
+          restore-keys: |
+            previews-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build dataset
+        if: steps.dataset-cache.outputs.cache-hit != 'true'
+        run: npm run build:dataset
+
+      - name: Install Playwright Chromium
+        if: steps.previews-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Generate previews
+        if: steps.previews-cache.outputs.cache-hit != 'true'
+        run: npm run build:previews -- --force
+
+      - name: Build site
+        uses: withastro/action@v6
+        with:
+          node-version: 22.23.4
+          package-manager: npm
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
