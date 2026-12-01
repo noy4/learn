@@ -42,6 +42,7 @@ export class TerrainModel implements Plugin {
 
   #token = 0
   #built: TerrainOptions | null = null
+  #shaderContributions = new Map<string, (shader: THREE.WebGLProgramParametersWithUniforms) => void>()
   #mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial[]> | null = null
 
   constructor(private readonly ctx: AppModel) { }
@@ -51,6 +52,20 @@ export class TerrainModel implements Plugin {
   setQuality(value: Quality): void { this.quality.value = value }
   toggleSmooth(): void { this.smooth.value = !this.smooth.value }
   setSource(id: string): void { this.selectedId.value = id }
+
+  addSurfaceShaderContribution(
+    id: string,
+    contribution: (shader: THREE.WebGLProgramParametersWithUniforms) => void,
+  ): () => void {
+    this.#shaderContributions.set(id, contribution)
+    this.#mesh?.material[0] && (this.#mesh.material[0].needsUpdate = true)
+    this.ctx.viewer.value?.requestRender()
+    return () => {
+      this.#shaderContributions.delete(id)
+      this.#mesh?.material[0] && (this.#mesh.material[0].needsUpdate = true)
+      this.ctx.viewer.value?.requestRender()
+    }
+  }
 
   setElevation(elevation: Elevation): void {
     batch(() => {
@@ -151,15 +166,9 @@ export class TerrainModel implements Plugin {
         metalness: 0,
         side: THREE.DoubleSide,
       })
-      // blend exposed seafloor into the base terrain color
+      // compose surface shader contributions from plugins
       surfaceMaterial.onBeforeCompile = (shader) => {
-        shader.uniforms.uSeaFloorColor = { value: new THREE.Color(BASE_TERRAIN_COLOR) }
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float aElev;\nvarying float vElev;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = aElev;')
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform vec3 uSeaFloorColor;\nvarying float vElev;')
-          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSeaFloorColor, 1.0 - smoothstep(-20.0, 0.0, vElev));')
+        for (const contribution of this.#shaderContributions.values()) contribution(shader)
       }
       // base
       const baseMaterial = new THREE.MeshStandardMaterial({

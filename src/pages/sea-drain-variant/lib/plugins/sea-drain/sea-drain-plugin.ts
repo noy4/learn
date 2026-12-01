@@ -25,6 +25,7 @@ export class SeaDrainPlugin implements Plugin {
   #animationStart = 0
   #animationStartedAt = 0
   #animationDuration = 0
+  #seaLevelUniform = { value: 0 }
   #mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
   #depthMesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null
 
@@ -36,6 +37,21 @@ export class SeaDrainPlugin implements Plugin {
       // sync min sea level
       effect(() => {
         this.#setMinSeaLevel(terrain.selected.value?.min)
+      }),
+      this.ctx.terrain.addSurfaceShaderContribution('sea-drain', (shader) => {
+        shader.uniforms.uSeaLevel = this.#seaLevelUniform
+        shader.uniforms.uSeaFloorColor = { value: new THREE.Color('#294e5d') }
+        shader.uniforms.uExposedSeaFloorColor = { value: new THREE.Color('#b8a37a') }
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float aElev;\nvarying float vElev;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = aElev;')
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uSeaLevel;\nuniform vec3 uSeaFloorColor;\nuniform vec3 uExposedSeaFloorColor;\nvarying float vElev;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat belowSea = 1.0 - smoothstep(-0.5, 0.5, vElev);\nfloat submerged = 1.0 - smoothstep(uSeaLevel - 0.5, uSeaLevel + 0.5, vElev);\nfloat exposed = belowSea * (1.0 - submerged);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSeaFloorColor, submerged);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uExposedSeaFloorColor, exposed);')
+      }),
+      effect(() => {
+        this.#seaLevelUniform.value = this.seaLevel.value
+        this.ctx.viewer.value?.requestRender()
       }),
       effect(() => this.#updateSurface()),
       effect(() => this.#updateDepth()),
