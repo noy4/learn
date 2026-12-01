@@ -132,34 +132,48 @@ export class TerrainModel implements Plugin {
       this.#built.heights !== options.heights ||
       this.#built.shape !== options.shape
 
-    if (stale) {
-      const surfaceGeometry = buildGeometry(options)
-      const geometry = shape === 'solid'
-        ? buildSolidGeometry(surfaceGeometry)
-        : surfaceGeometry
-      if (this.#mesh) {
-        this.#mesh.geometry.dispose()
-        this.#mesh.geometry = geometry
-      } else {
-        const surfaceMaterial = new THREE.MeshStandardMaterial({
-          color: BASE_TERRAIN_COLOR,
-          roughness: 0.9,
-          metalness: 0,
-          side: THREE.DoubleSide,
-        })
-        const baseMaterial = new THREE.MeshStandardMaterial({
-          color: BASE_TERRAIN_COLOR,
-          roughness: 1,
-          metalness: 0,
-          side: THREE.DoubleSide,
-        })
-        this.#mesh = new THREE.Mesh(geometry, [surfaceMaterial, baseMaterial])
-        viewer.scene.add(this.#mesh)
-      }
-      this.geometry.value = this.#mesh.geometry
-      this.#built = options
-    }
+    if (!stale) return
 
+    // geometry
+    const surfaceGeometry = buildGeometry(options)
+    const geometry = shape === 'solid'
+      ? buildSolidGeometry(surfaceGeometry)
+      : surfaceGeometry
+    // update or create mesh
+    if (this.#mesh) {
+      this.#mesh.geometry.dispose()
+      this.#mesh.geometry = geometry
+    } else {
+      // surface
+      const surfaceMaterial = new THREE.MeshStandardMaterial({
+        color: BASE_TERRAIN_COLOR,
+        roughness: 0.9,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      })
+      // blend exposed seafloor into the base terrain color
+      surfaceMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.uSeaFloorColor = { value: new THREE.Color(BASE_TERRAIN_COLOR) }
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float aElev;\nvarying float vElev;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = aElev;')
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform vec3 uSeaFloorColor;\nvarying float vElev;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSeaFloorColor, 1.0 - smoothstep(-20.0, 0.0, vElev));')
+      }
+      // base
+      const baseMaterial = new THREE.MeshStandardMaterial({
+        color: BASE_TERRAIN_COLOR,
+        roughness: 1,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      })
+      // scene
+      this.#mesh = new THREE.Mesh(geometry, [surfaceMaterial, baseMaterial])
+      viewer.scene.add(this.#mesh)
+    }
+    this.geometry.value = this.#mesh.geometry
+    this.#built = options
     viewer.requestRender()
   }
 
