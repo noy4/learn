@@ -61,8 +61,7 @@
   <h2><iconify-icon icon="mdi:view-dashboard-outline" width="24" noobserver></iconify-icon>現在のページ</h2>
   <p class="desc">トップページは新着順。カードにはPlaywrightで生成した静的WebPプレビューを表示する。</p>
   <div class="grid grid-3">
-    <div class="card card-accent"><h4>/sea-drain-base</h4><p><code>sea-drain</code> を複製したベース検証ページ。</p><div class="meta">src/pages/sea-drain-base</div></div>
-    <div class="card card-accent"><h4>/sea-drain</h4><p>現行データセット構成で海抜ドレインUIを検討するページ。</p><div class="meta">src/pages/sea-drain</div></div>
+
     <div class="card"><h4>/relief-new-panel</h4><p><code>relief-lab</code> の新しいコントロールパネル検討。</p><div class="meta">src/pages/relief-new-panel</div></div>
     <div class="card"><h4>/relief-lab</h4><p><code>relief-wide</code> に地表テクスチャ切替を加えた作業ページ。</p><div class="meta">src/pages/relief-lab</div></div>
     <div class="card"><h4>/relief-wide</h4><p>ビルド済み標高で日本列島を表示する広域ビュー。</p><div class="meta">src/pages/relief-wide</div></div>
@@ -108,13 +107,14 @@ npm run build:previews -- --force</pre>
 <section>
   <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
   <div class="grid">
-    <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain/lib/core/app-model.ts</div></div>
+     <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain-variant/lib/core/app-model.ts</div></div>
       <div class="card"><h4>TerrainModel</h4><p>標高、品質、平滑化、高さ誇張、Surface / Solid形状、画像texture適用を管理。</p><div class="meta">sea-drain-variant/lib/core/terrain-model.ts</div></div>
       <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、texture読込・キャッシュを管理し、TerrainModelへ反映を依頼する。</p><div class="meta">sea-drain-variant/lib/core/imagery-model.ts</div></div>
         <div class="card"><h4>ControlPanel / SidebarHost</h4><p>Pluginから登録されたUI contributionをmount・disposeする。水表示切替はSeaDrainのSidebar contribution。</p><div class="meta">sea-drain-variant/lib/core/control-panel-host.ts · sidebar-host.ts</div></div>
       <div class="card"><h4>OverlayHost</h4><p>画面上の位置を指定してPlugin UIを注入する。水位ガイドはattributionの上、bottom-rightへ配置する。</p><div class="meta">sea-drain-variant/lib/core/overlay-host.ts</div></div>
-      <div class="card"><h4>CommandHost / Palette</h4><p>Commandの登録・実行・ショートカット・検索UIを分離。Pluginや画面モデルから機能を追加できる。</p><div class="meta">sea-drain/lib/core/command-host.ts · CommandPalette.tsx</div></div>
-      <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、ResizeObserver、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
+      <div class="card"><h4>CommandHost / Palette</h4><p>Commandの登録・実行・ショートカット・検索UIを分離。Pluginや画面モデルから機能を追加できる。</p><div class="meta">sea-drain-variant/lib/core/command-host.ts · CommandPalette.tsx</div></div>
+      <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、ResizeObserver、需要時描画を担当。</p><div class="meta">sea-drain-variant/lib/core/viewer.ts</div></div>
+
 
       <div class="card"><h4>Plugin UI</h4><p>SeaDrainとExtremeMarkerの状態・描画・React UIをplugin内へ集約。Water styleはSeaDrain、地形形状はTerrainModelが管理する。</p><div class="meta">sea-drain-variant/lib/plugins</div></div>
   </div>
@@ -133,8 +133,7 @@ npm run build:previews -- --force</pre>
     ├── lib/use-model.ts
     └── pages/
         ├── index.astro
-        ├── sea-drain-base/
-        ├── sea-drain/
+        ├── sea-drain-variant/
         │   ├── components/
         │   └── lib/
         │       ├── core/
