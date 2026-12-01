@@ -37,6 +37,10 @@ export default function App() {
         <BottomPanels>
           <ControlPanel model={model} />
           <div className="flex min-w-0 flex-col items-end gap-2">
+            <div
+              className="pointer-events-auto flex flex-col items-end gap-2"
+              ref={model.overlay.slotRefs['bottom-right']}
+            />
             <Attribution model={model} />
           </div>
         </BottomPanels>

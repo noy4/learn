@@ -6,6 +6,7 @@ import { ControlPanelHost } from './control-panel-host'
 import { DatasetModel } from './dataset-model'
 import { ExtremeMarkerPlugin } from '../plugins/extreme-marker/extreme-marker-plugin'
 import { ImageryModel } from './imagery-model'
+import { OverlayHost } from './overlay-host'
 import type { Plugin } from './plugin'
 import { SeaDrainPlugin } from '../plugins/sea-drain/sea-drain-plugin'
 import { TerrainModel } from './terrain-model'
@@ -26,6 +27,7 @@ export class AppModel {
   readonly commandPalette = new CommandPaletteModel(this.commands)
   readonly controlPanel = new ControlPanelHost()
   readonly sidebarPanel = new SidebarHost()
+  readonly overlay = new OverlayHost()
   readonly terrain = new TerrainModel(this)
   readonly imagery = new ImageryModel(this)
   readonly plugins: Plugin[]
@@ -55,6 +57,7 @@ export class AppModel {
       this.sidebar.subscribe(this.commands),
       this.controlPanel.subscribe(),
       this.sidebarPanel.subscribe(),
+      this.overlay.subscribe(),
       this.terrain.subscribe(),
       this.imagery.subscribe(),
       ...this.plugins.map((p) => p.subscribe()),

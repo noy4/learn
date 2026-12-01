@@ -19,6 +19,18 @@ export interface SidebarHost {
   register(contribution: SidebarContribution): () => void
 }
 
+export type OverlayPosition = 'bottom-right'
+
+export interface OverlayContribution {
+  id: string
+  position: OverlayPosition
+  mount: (target: HTMLElement) => () => void
+}
+
+export interface OverlayHost {
+  register(contribution: OverlayContribution): () => void
+}
+
 export interface Plugin {
   subscribe(): () => void
   dispose(): void

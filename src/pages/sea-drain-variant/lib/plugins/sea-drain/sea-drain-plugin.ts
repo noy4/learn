@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import * as THREE from 'three'
 import { metersPerUnit } from '#lib/terrain'
 import { SeaDrainControls } from './SeaDrainControls'
+import { SeaLevelGuide } from './SeaLevelGuide'
 import { WaterStyleControl } from './WaterStyleControl'
 import type { AppModel } from '../../core/app-model'
 import type { Plugin } from '../../core/plugin'
@@ -20,6 +21,10 @@ export class SeaDrainPlugin implements Plugin {
 
   #frame = 0
   #lastTime = 0
+  #animationTarget: number | null = null
+  #animationStart = 0
+  #animationStartedAt = 0
+  #animationDuration = 0
   #mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
   #depthMesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null
 
@@ -51,6 +56,15 @@ export class SeaDrainPlugin implements Plugin {
           return () => root.unmount()
         },
       }),
+      this.ctx.overlay.register({
+        id: 'sea-level-guide',
+        position: 'bottom-right',
+        mount: (target) => {
+          const root = createRoot(target)
+          root.render(createElement(SeaLevelGuide, { plugin: this }))
+          return () => root.unmount()
+        },
+      }),
     ]
     return () => disposers.forEach((fn) => fn())
   }
@@ -69,6 +83,7 @@ export class SeaDrainPlugin implements Plugin {
     }
     if (this.seaLevel.value <= this.minSeaLevel.value) return
 
+    this.#animationTarget = null
     this.playing.value = true
     this.#lastTime = performance.now()
     this.#frame = requestAnimationFrame(this.#tick)
@@ -86,7 +101,20 @@ export class SeaDrainPlugin implements Plugin {
   pause(): void {
     if (this.#frame) cancelAnimationFrame(this.#frame)
     this.#frame = 0
+    this.#animationTarget = null
     this.playing.value = false
+  }
+
+  animateToSeaLevel(value: number): void {
+    const target = Math.max(this.minSeaLevel.value, Math.min(0, Math.round(value)))
+    if (target === this.seaLevel.value) return
+
+    this.pause()
+    this.#animationStart = this.seaLevel.value
+    this.#animationTarget = target
+    this.#animationDuration = 1200
+    this.#animationStartedAt = performance.now()
+    this.#frame = requestAnimationFrame(this.#animateTick)
   }
 
   setSeaLevel(value: number): void {
@@ -204,6 +232,21 @@ export class SeaDrainPlugin implements Plugin {
       height: dataset.elevation.height,
     })
     viewer.requestRender()
+  }
+
+  #animateTick = (time: number): void => {
+    if (this.#animationTarget === null) return
+    const progress = Math.min(1, (time - this.#animationStartedAt) / this.#animationDuration)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    this.setSeaLevel(
+      this.#animationStart + (this.#animationTarget - this.#animationStart) * eased,
+    )
+    if (progress < 1) {
+      this.#frame = requestAnimationFrame(this.#animateTick)
+      return
+    }
+    this.#animationTarget = null
+    this.#frame = 0
   }
 
   #tick = (time: number): void => {

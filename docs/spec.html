@@ -109,9 +109,10 @@ npm run build:previews -- --force</pre>
   <h2><iconify-icon icon="mdi:sitemap-outline" width="24" noobserver></iconify-icon>実装</h2>
   <div class="grid">
     <div class="card"><h4>AppModel</h4><p>DatasetModel、TerrainModel、ImageryModel、Viewer、Pluginを統合。Canvas切替とライフサイクルを制御。</p><div class="meta">sea-drain/lib/core/app-model.ts</div></div>
-     <div class="card"><h4>TerrainModel</h4><p>標高、品質、平滑化、高さ誇張、Surface / Solid形状、画像texture適用を管理。</p><div class="meta">sea-drain-variant/lib/core/terrain-model.ts</div></div>
-     <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、texture読込・キャッシュを管理し、TerrainModelへ反映を依頼する。</p><div class="meta">sea-drain-variant/lib/core/imagery-model.ts</div></div>
-       <div class="card"><h4>ControlPanel / SidebarHost</h4><p>Pluginから登録されたUI contributionをmount・disposeする。水表示切替はSeaDrainのSidebar contribution。</p><div class="meta">sea-drain-variant/lib/core/control-panel-host.ts · sidebar-host.ts</div></div>
+      <div class="card"><h4>TerrainModel</h4><p>標高、品質、平滑化、高さ誇張、Surface / Solid形状、画像texture適用を管理。</p><div class="meta">sea-drain-variant/lib/core/terrain-model.ts</div></div>
+      <div class="card"><h4>ImageryModel</h4><p>画像ソース選択、texture読込・キャッシュを管理し、TerrainModelへ反映を依頼する。</p><div class="meta">sea-drain-variant/lib/core/imagery-model.ts</div></div>
+        <div class="card"><h4>ControlPanel / SidebarHost</h4><p>Pluginから登録されたUI contributionをmount・disposeする。水表示切替はSeaDrainのSidebar contribution。</p><div class="meta">sea-drain-variant/lib/core/control-panel-host.ts · sidebar-host.ts</div></div>
+      <div class="card"><h4>OverlayHost</h4><p>画面上の位置を指定してPlugin UIを注入する。水位ガイドはattributionの上、bottom-rightへ配置する。</p><div class="meta">sea-drain-variant/lib/core/overlay-host.ts</div></div>
       <div class="card"><h4>CommandHost / Palette</h4><p>Commandの登録・実行・ショートカット・検索UIを分離。Pluginや画面モデルから機能を追加できる。</p><div class="meta">sea-drain/lib/core/command-host.ts · CommandPalette.tsx</div></div>
       <div class="card"><h4>Viewer</h4><p>renderer、scene、camera、OrbitControls、ライト、ResizeObserver、需要時描画を担当。</p><div class="meta">sea-drain/lib/core/viewer.ts</div></div>
 
@@ -156,8 +157,9 @@ npm run build:previews -- --force</pre>
       <tr><td>地形</td><td>Terrarium / GSI / 合成</td></tr>
       <tr><td>画像</td><td>なし / Esri / 国土地理院 空中写真 / 色別標高図</td></tr>
       <tr><td>形状</td><td>Surface（地表面のみ） / Solid（側面・底面付き）</td></tr>
-      <tr><td>排水</td><td>水位スライダー、再生、リセット。</td></tr>
-      <tr><td>水表示</td><td>Transparent（透過水面） / Depth（深度グラデーション。標高を海面高さへClamp）</td></tr>
+       <tr><td>排水</td><td>水位スライダー、再生、リセット。</td></tr>
+       <tr><td>水位ガイド</td><td>attribution上のOverlayから代表的な7段階を選択し、該当水位へ移動。</td></tr>
+       <tr><td>水表示</td><td>Transparent（透過水面） / Depth（深度グラデーション。標高を海面高さへClamp）</td></tr>
       <tr><td>高さ誇張</td><td>地形の垂直倍率</td></tr>
       <tr><td>品質</td><td>メッシュ解像度を切替</td></tr>
       <tr><td>平滑化</td><td>孤立値・針状ノイズの低減</td></tr>
@@ -176,7 +178,8 @@ npm run build:previews -- --force</pre>
       <tr><td>縦横比</td><td>経度幅を緯度補正したメッシュ</td><td>画像UVとの一致確認</td></tr>
       <tr><td>低解像度</td><td>グリッド縮小で傾きが変化</td><td>面積平均・メディアンの比較</td></tr>
       <tr><td>Solid</td><td>外周側面・底面を追加可能</td><td>穴、法線、写真texture境界、性能をブラウザ検証</td></tr>
-      <tr><td>水表示</td><td>Transparent / Depthを切替可能。DepthはaElevを使うplugin shader</td><td>地形写真の色合わせ、4形態の見え方、性能を検証</td></tr>
+       <tr><td>水表示</td><td>Transparent / Depthを切替可能。DepthはaElevを使うplugin shader</td><td>地形写真の色合わせ、4形態の見え方、性能を検証</td></tr>
+       <tr><td>水位ガイド</td><td>OverlayHostのbottom-right contributionとして、7段階から水位を選択可能</td><td>各段階の説明と実地形での見え方を検証</td></tr>
       <tr><td>プレビュー</td><td>ページごとの静的WebP</td><td>変更検知による自動再生成</td></tr>
       <tr><td>配布</td><td>public/data・previewsはローカル生成</td><td>CI生成またはデプロイ前フック</td></tr>
     </tbody>
