@@ -37,7 +37,7 @@ export function Hud({ model }: { model: AppModel }) {
 
 function HudRoot({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute top-4 left-4 z-(--z-hud) rounded-md border bg-bg-2-glass px-3 py-2 text-sm leading-[1.7] text-muted tabular-nums backdrop-blur-bg max-sm:hidden">
+    <div className="pointer-events-none absolute top-4 left-4 z-(--z-hud) rounded-md border bg-bg-2-glass px-3 py-2 text-sm leading-[1.7] text-muted tabular-nums backdrop-blur-bg max-sm:top-2 max-sm:left-2 max-sm:text-xs">
       {children}
     </div>
   )

@@ -13,7 +13,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
     <PanelRoot>
       <div ref={model.controlPanel.slotRefs.primary} />
 
-      <div className="mt-2.5 border-t pt-2.5">
+      <div className="mt-2.5 border-t pt-2.5 max-sm:hidden">
         <Row>
           <span>高さ誇張</span>
           <span>{exaggeration}×</span>
@@ -27,7 +27,7 @@ export function ControlPanel({ model }: { model: AppModel }) {
           aria-label="高さ誇張"
         />
       </div>
-      <div className="mt-2.5 flex gap-2">
+      <div className="mt-2.5 flex gap-2 max-sm:hidden">
         {hasImagery && (
           <ToggleButton
             active={imageryOn}

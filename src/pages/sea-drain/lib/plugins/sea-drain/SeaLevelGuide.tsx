@@ -14,7 +14,9 @@ const STAGES = [
 ] as const
 
 export function SeaLevelGuide({ plugin }: { plugin: SeaDrainPlugin }) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(
+    () => !window.matchMedia('(max-width: 767px)').matches,
+  )
   const seaLevel = plugin.seaLevel.value
   const minSeaLevel = plugin.minSeaLevel.value
   const stages = [
@@ -36,7 +38,7 @@ export function SeaLevelGuide({ plugin }: { plugin: SeaDrainPlugin }) {
         <IconChevronDown className={`size-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="max-h-[min(24rem,55dvh)] overflow-y-auto border-t px-2 py-1.5">
+        <div className="max-h-[min(24rem,40dvh)] overflow-y-auto border-t px-2 py-1.5">
           {stages.map((stage) => {
             const unavailable = stage.level < minSeaLevel
             const active = seaLevel === stage.level
@@ -49,12 +51,12 @@ export function SeaLevelGuide({ plugin }: { plugin: SeaDrainPlugin }) {
                 onClick={() => {
                   plugin.animateToSeaLevel(stage.level)
                 }}
-                className={`group grid w-full cursor-pointer grid-cols-[1.25rem_5rem_1fr] items-stretch gap-2 rounded-md px-1 py-2 text-left hover:bg-bg-3 disabled:cursor-not-allowed disabled:opacity-35 ${active ? 'bg-accent/10' : ''} ${reached ? '' : 'opacity-45'}`}
+                className={`group grid w-full cursor-pointer grid-cols-[1.25rem_5rem_1fr] items-stretch gap-2 rounded-md px-1 py-2 text-left hover:bg-bg-3 max-sm:grid-cols-[1rem_5.5rem_1fr] disabled:cursor-not-allowed disabled:opacity-35 ${active ? 'bg-accent/10' : ''} ${reached ? '' : 'opacity-45'}`}
               >
                 <span className="relative flex justify-center" aria-hidden="true">
                   <span className={`absolute -inset-y-2 left-1/2 w-1 -translate-x-1/2 ${reached ? 'bg-accent' : 'bg-border'}`} />
                 </span>
-                <span className="font-mono text-sm font-bold text-accent tabular-nums">
+                <span className="whitespace-nowrap font-mono text-sm font-bold text-accent tabular-nums">
                   {stage.level.toLocaleString('ja-JP')} m
                 </span>
                 <span>
